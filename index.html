@@ -134,6 +134,14 @@ input[type=date]::-webkit-calendar-picker-indicator{margin-left:auto}
 .pen .chip.wait .mini{background:var(--lime);color:#0b1f33;border:0;font-weight:800}
 .verTag{font-size:11px;opacity:.7;margin-left:8px;font-weight:700}
 #fixModal{z-index:120;align-items:center}.hidden{display:none!important}
+
+.stat-table tr.stA td{color:#8fd4ff}.stat-table tr.stB td{color:#ffb98a}
+.stat-table th.sortable{cursor:pointer;user-select:none;-webkit-user-select:none;min-height:44px}
+.stat-table th.sorted::after{content:" " attr(data-dir);color:var(--lime)}
+#toTimer{margin-top:8px;min-height:0}#toTimer .chip{background:#2a3a55;border:1px solid #7fb0ff;color:#dbe8ff;border-radius:20px;padding:4px 10px;font-weight:800;font-variant-numeric:tabular-nums;display:inline-block}
+#toTimer .chip.soon{background:#4a2530;border-color:var(--red);color:#ffd5da}
+#toTimer .chip .mini{min-height:36px;min-width:44px;padding:0 10px;margin-left:6px;font-size:13px;border-radius:14px}
+#toTimer .chip.wait .mini[data-tostart]{background:var(--lime);color:#0b1f33;border:0;font-weight:800}
 </style>
 </head>
 <body>
@@ -179,12 +187,12 @@ input[type=date]::-webkit-calendar-picker-indicator{margin-left:auto}
 <div class="panel">
 <div class="scoreboard">
 <div class="team-score"><div class="name" id="liveNameA">Squadra A</div><div class="score" id="scoreA">0</div><div class="actions"><button class="secondary" data-score="A" data-d="1" aria-label="Aggiungi un gol alla squadra A">+1</button><button class="secondary" data-score="A" data-d="-1" aria-label="Annulla l'ultimo gol della squadra A">−1</button></div><div class="pen" id="penA" aria-live="polite"></div></div>
-<div class="clock"><div class="period" id="periodLabel">1° TEMPO</div><strong id="clock">00:00</strong><div class="small">CRONOMETRO DI GARA</div></div>
+<div class="clock"><div class="period" id="periodLabel">1° TEMPO</div><strong id="clock">00:00</strong><div class="small">CRONOMETRO DI GARA</div><div class="pen" id="toTimer"></div></div>
 <div class="team-score"><div class="name" id="liveNameB">Squadra B</div><div class="score" id="scoreB">0</div><div class="actions"><button class="secondary" data-score="B" data-d="1" aria-label="Aggiungi un gol alla squadra B">+1</button><button class="secondary" data-score="B" data-d="-1" aria-label="Annulla l'ultimo gol della squadra B">−1</button></div><div class="pen" id="penB" aria-live="polite"></div></div>
 </div>
 <p class="small" style="text-align:center;margin:8px 0 0">I tasti +1 / −1 usano il giocatore scritto nel campo della squadra; senza giocatore il gol resta “non assegnato”. −1 annulla l'ultimo gol registrato.</p>
 <div class="actions"><button class="primary" id="playPause">▶ Avvia</button><button class="secondary" id="periodBtn">Passa al 2° tempo</button><button class="secondary" id="resetClock">Azzera cronometro</button><button class="secondary" id="toggleClockEdit">Modifica cronometro</button><button class="danger" id="finishMatch">Concludi e archivia</button></div>
-<div class="actions"><label style="display:flex;gap:8px;align-items:center;margin:0"><input type="checkbox" id="beepOn" style="width:auto"> Segnale acustico a fine tempo</label><label style="display:flex;gap:8px;align-items:center;margin:0"><input type="checkbox" id="beepPen" style="width:auto"> Segnale acustico a fine esclusione (2')</label></div>
+<div class="actions"><label style="display:flex;gap:8px;align-items:center;margin:0"><input type="checkbox" id="beepOn" style="width:auto"> Segnale acustico a fine tempo</label><label style="display:flex;gap:8px;align-items:center;margin:0"><input type="checkbox" id="beepPen" style="width:auto"> Segnale acustico a fine esclusione (2')</label><label style="display:flex;gap:8px;align-items:center;margin:0"><input type="checkbox" id="beepTo" style="width:auto"> Segnale acustico a fine timeout (1')</label></div>
 <div id="clockEditPanel" class="event-card hidden" style="max-width:520px;margin:14px auto 0;text-align:left">
 <h3>Correzione cronometro ufficiale</h3><p class="small" id="clockEditHelp">Inserisci il valore mostrato dal cronometro ufficiale dell'arbitro. Per sicurezza, il cronometro di questa app verrà messo in pausa; dopo aver applicato la correzione potrai riavviarlo.</p>
 <div class="grid2"><div><label for="clockEditMin">Minuti</label><input id="clockEditMin" type="number" min="0" max="99" inputmode="numeric" value="0"></div><div><label for="clockEditSec">Secondi</label><input id="clockEditSec" type="number" min="0" max="59" inputmode="numeric" value="0"></div></div>
@@ -195,7 +203,7 @@ input[type=date]::-webkit-calendar-picker-indicator{margin-left:auto}
 <div class="match-layout">
 <div><div class="panel"><h2>Cronologia eventi</h2><label for="eventFilter">Filtra per tipo</label><select id="eventFilter"><option value="all">Tutti gli eventi</option><option>Gol</option><option>Esclusione 2'</option><option>Cartellino giallo</option><option>Cartellino rosso</option><option>Cartellino blu</option><option>Timeout</option><option>7 metri</option></select>
 <div class="event-list table-wrap"><table class="event-table"><thead><tr><th>Tempo</th><th>Squadra</th><th>Persona</th><th>Tipo</th><th>Evento</th><th>Correzione</th></tr></thead><tbody id="eventRows"></tbody></table></div></div></div>
-<div><div class="panel"><h2>Statistiche individuali</h2><div class="table-wrap"><table class="stat-table"><thead><tr><th>Squadra</th><th>N°</th><th>Giocatore</th><th>Gol</th><th>Gialli</th><th>Esclusioni 2'</th><th>Rossi</th><th>Blu</th></tr></thead><tbody id="statsRows"></tbody></table></div></div></div>
+<div><div class="panel"><h2>Statistiche individuali</h2><label for="statsFilter" class="small">Filtra</label><select id="statsFilter"><option value="all">Tutti i giocatori</option><option value="A">Solo squadra A</option><option value="B">Solo squadra B</option><option value="goals">Con almeno un gol</option><option value="yellow">Con giallo</option><option value="excl">Con esclusioni 2'</option><option value="red">Con rosso</option><option value="blue">Con blu</option></select><p class="small" style="margin:6px 0">Tocca un'intestazione per ordinare (▲ crescente, ▼ decrescente, terzo tocco = ordine originale).</p><div class="table-wrap"><table class="stat-table"><thead><tr id="statsHead"><th data-sort="team" class="sortable" tabindex="0">Squadra</th><th data-sort="num" class="sortable" tabindex="0">N°</th><th data-sort="name" class="sortable" tabindex="0">Giocatore</th><th data-sort="goals" class="sortable" tabindex="0">Gol</th><th data-sort="yellow" class="sortable" tabindex="0">Gialli</th><th data-sort="excl" class="sortable" tabindex="0">Esclusioni 2'</th><th data-sort="red" class="sortable" tabindex="0">Rossi</th><th data-sort="blue" class="sortable" tabindex="0">Blu</th></tr></thead><tbody id="statsRows"></tbody></table></div></div></div>
 </div>
 <div class="panel"><h2>Esporta referto</h2><p class="small">Scarica il riepilogo degli eventi e le statistiche individuali.</p><div class="actions left"><button class="primary" id="exportCSV">Esporta CSV</button><button class="secondary" id="exportPDF">Esporta PDF / Stampa</button></div></div>
 <div class="panel"><h2>Dati gara e note</h2>
@@ -249,7 +257,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-4);
 const OFFICIAL_ROLES=['UA','UB','UC','UD','UE'];
-const EVENT_BUTTONS=['Gol','Gol 7m',"Esclusione 2'",'Cartellino giallo','Cartellino rosso','Cartellino blu','Timeout','7 metri'];
+const EVENT_BUTTONS=['Gol','Gol 7m',"Esclusione 2'",'Cartellino giallo','Cartellino rosso','Cartellino blu','7 metri','Timeout'];
 const EVENT_LABEL={'7 metri':'7m non segnato'};
 const PERSON_EVENTS=['Gol','Gol 7m',"Esclusione 2'",'Cartellino giallo','Cartellino rosso','Cartellino blu'];
 const store={
@@ -325,7 +333,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 let audioCtx=null;
 function unlockAudio(){try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume();}catch{}}   // iOS: l'audio parte solo se sbloccato da un tocco
 function beep(kind){
-  if(!$(kind==='pen'?'beepPen':'beepOn').checked)return;
+  if(!$(kind==='pen'?'beepPen':kind==='to'?'beepTo':'beepOn').checked)return;
   try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
     const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.frequency.value=880;g.gain.value=.25;o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+.7);}catch{}
   try{navigator.vibrate&&navigator.vibrate([300,100,300]);}catch{}
@@ -349,7 +357,7 @@ function endOfSegment(){
 function tick(){
   if(!match||mode!=='live')return;
   if(clock.running&&elapsedMs()>=curDur()*1000){endOfSegment();return;}
-  updateClock();renderPenalties();
+  updateClock();renderPenalties();renderToTimer();
   if(clock.running){const s=elapsedSecs();if(s!==lastSavedSec){lastSavedSec=s;saveLive();}}
 }
 setInterval(tick,200);
@@ -443,9 +451,11 @@ function doEvent(t,ev,opts={}){
   if(ev==='Timeout'){
     if(timeoutCount(t)>=3)return;
     const per=mode==='review'?null:clock.period;
-    if(per!=null&&timeoutCount(t,per)>=2&&!confirm(`${match.teams[t].name} ha già chiesto 2 timeout in questo tempo (il regolamento ne prevede al massimo 2 per tempo e 3 a partita). Registrare comunque?`))return;
+    if(per!=null&&timeoutCount(t,per)>=2){alert(`ERRORE: ${match.teams[t].name} ha già utilizzato i 2 timeout previsti per il ${per}° tempo. Non è possibile registrarne un altro (massimo 2 per tempo e 3 a partita).`);return;}
     const wasRunning=mode==='live'&&clock.running;
-    if(addEvent(t,ev,null,'Squadra')&&wasRunning){pauseClock();saveLive();toast('Timeout: cronometro fermato. Premi Avvia per riprendere il gioco.',false,5000);}
+    const added=addEvent(t,ev,null,'Squadra');
+    if(added&&mode==='live'){match.toTimer={id:added.id,team:t,name:match.teams[t].name,startAt:null,doneAt:null};saveLive();renderToTimer();}
+    if(added&&wasRunning){pauseClock();saveLive();toast('Timeout: cronometro fermato. Avvia il timer da 1\' quando la squadra è pronta.',false,5000);}
     return;
   }
   const raw=$('pick'+t).value,sel=resolvePerson(t,raw);
@@ -482,6 +492,7 @@ function annulEvent(id){
   const e=match.events.find(x=>x.id===id);if(!e||e.automatic)return;
   const what=isExclusion(e)?"l'esclusione da 2 minuti":e.type==='Gol'?'il gol':e.type==='Timeout'?'il timeout':e.type==='7 metri'?'il 7 metri':'il '+e.type.toLowerCase();
   if(!confirm(`Confermi l'annullamento di ${what}${e.player?' di '+e.player:''} (${e.teamName}, ${e.time})?`+(isExclusion(e)?' Verrà annullato anche il rosso automatico se il conteggio scende sotto tre.':'')))return;
+  if(match.toTimer&&match.toTimer.id===id)match.toTimer=null;
   match.events=match.events.filter(x=>x.id!==id);
   match.events=match.events.filter(x=>!(x.automatic&&x.sourceExclusionId&&!match.events.some(y=>y.id===x.sourceExclusionId)));
   refresh();saveLive();
@@ -539,6 +550,31 @@ $('fixOk').onclick=()=>{
   if(why)setTimeout(()=>openFix(e.id,why),60);else toast(`Evento assegnato a ${p.obj.name}.`,false,3500);
 };
 $('eventRows').addEventListener('click',ev=>{const b=ev.target.closest('[data-fix]');if(b)openFix(b.dataset.fix,'');});
+
+
+/* ============ timer timeout da 1 minuto (tempo reale, a cronometro di gara fermo) ============ */
+const TO_SECS=60;
+function renderToTimer(){
+  const box=$('toTimer');if(!box)return;
+  const T=match&&mode==='live'&&match.toTimer;
+  if(!T){box.innerHTML='';box.dataset.k='';return;}
+  let html,k;
+  if(T.startAt==null){k='w';html=`<span class="chip wait">Timeout ${esc(T.name)} · in attesa <button class="mini" data-tostart="1">▶ Avvia 1'</button> <button class="mini" data-toclose="1" aria-label="Chiudi">✕</button></span>`;}
+  else{
+    const rem=Math.max(0,TO_SECS-Math.floor((Date.now()-T.startAt)/1000));
+    if(rem<=0){
+      if(!T.doneAt){T.doneAt=Date.now();saveLive();toast(`Timeout di ${T.name} terminato: si riprende il gioco.`,true,7000);beep('to');}
+      if(Date.now()-T.doneAt>15000){match.toTimer=null;saveLive();renderToTimer();return;}
+      k='d';html=`<span class="chip soon">Timeout ${esc(T.name)} terminato <button class="mini" data-toclose="1" aria-label="Chiudi">✕</button></span>`;
+    }else{k='r'+rem;html=`<span class="chip${rem<=10?' soon':''}">Timeout ${esc(T.name)} · ${mmss(rem)} <button class="mini" data-toclose="1" aria-label="Chiudi">✕</button></span>`;}
+  }
+  if(box.dataset.k!==k){box.innerHTML=html;box.dataset.k=k;}
+}
+document.addEventListener('click',ev=>{
+  if(!match||mode!=='live')return;
+  if(ev.target.closest('[data-tostart]')&&match.toTimer){match.toTimer.startAt=Date.now();match.toTimer.doneAt=null;saveLive();renderToTimer();}
+  else if(ev.target.closest('[data-toclose]')){match.toTimer=null;saveLive();renderToTimer();}
+});
 
 /* ============ timer esclusioni da 2 minuti ============ */
 /* Basato sul tempo di gioco cumulato: si ferma col cronometro, passa l'intervallo e prosegue nel 2° tempo. */
@@ -609,17 +645,33 @@ function playerStats(m,t,p){
   const ev=m.events.filter(e=>e.team===t&&(e.personType||'Giocatore')==='Giocatore'&&(e.pid?e.pid===p.id:e.player===p.name));
   return {goals:ev.filter(e=>e.type==='Gol').length,excl:ev.filter(isExclusion).length,red:ev.filter(e=>e.type==='Cartellino rosso').length,blue:ev.filter(e=>e.type==='Cartellino blu').length,yellow:ev.filter(e=>e.type==='Cartellino giallo').length};
 }
+const STAT_COLS=[['team','Squadra'],['num','N°'],['name','Giocatore'],['goals','Gol'],['yellow','Gialli'],['excl',"Esclusioni 2'"],['red','Rossi'],['blue','Blu']];
+const statView={key:null,dir:1,filter:'all'};
 function renderStats(){
-  if(!match)return;const rows=[];
+  if(!match)return;let rows=[];
   ['A','B'].forEach(t=>{
-    match.teams[t].players.forEach(p=>{const s=playerStats(match,t,p);rows.push(`<tr><td>${esc(match.teams[t].name)}</td><td>${esc(p.number)}</td><td>${esc(p.name)}</td><td>${s.goals}</td><td>${s.yellow}</td><td>${s.excl}</td><td>${s.red}</td><td>${s.blue}</td></tr>`);});
+    match.teams[t].players.forEach(p=>{const s=playerStats(match,t,p);rows.push({t,team:match.teams[t].name,num:p.number,name:p.name,goals:s.goals,yellow:s.yellow,excl:s.excl,red:s.red,blue:s.blue});});
     const un=match.events.filter(e=>e.team===t&&e.type==='Gol'&&!e.pid).length+(match.scoreAdj?.[t]||0);
-    if(un>0)rows.push(`<tr><td>${esc(match.teams[t].name)}</td><td>—</td><td><em>Gol non assegnati</em></td><td>${un}</td><td></td><td></td><td></td><td></td></tr>`);
+    if(un>0)rows.push({t,team:match.teams[t].name,num:'—',name:'Gol non assegnati',goals:un,yellow:0,excl:0,red:0,blue:0,un:true});
   });
-  $('statsRows').innerHTML=rows.join('')||'<tr><td colspan="8">Nessun dato</td></tr>';
+  const f=statView.filter;
+  if(f==='A'||f==='B')rows=rows.filter(r=>r.t===f);else if(f!=='all')rows=rows.filter(r=>r[f]>0);
+  if(statView.key){
+    const k=statView.key,d=statView.dir,num=v=>Number(v),isNum=['goals','yellow','excl','red','blue','num'].includes(k);
+    rows=rows.map((r,i)=>({r,i})).sort((x,y)=>{
+      let a=x.r[k],b=y.r[k];
+      if(isNum){a=isNaN(num(a))?-1:num(a);b=isNaN(num(b))?-1:num(b);return (a-b)*d||x.i-y.i;}
+      return String(a).localeCompare(String(b),'it')*d||x.i-y.i;}).map(x=>x.r);
+  }
+  $('statsRows').innerHTML=rows.map(r=>`<tr class="st${r.t}"><td>${esc(r.team)}</td><td>${esc(r.num)}</td><td>${r.un?'<em>Gol non assegnati</em>':esc(r.name)}</td><td>${r.goals}</td><td>${r.un?'':r.yellow}</td><td>${r.un?'':r.excl}</td><td>${r.un?'':r.red}</td><td>${r.un?'':r.blue}</td></tr>`).join('')||'<tr><td colspan="8">Nessun dato</td></tr>';
+  document.querySelectorAll('#statsHead th').forEach(th=>{const k=th.dataset.sort;th.classList.toggle('sorted',statView.key===k);th.dataset.dir=statView.key===k?(statView.dir>0?'▲':'▼'):'';});
 }
+$('statsHead').addEventListener('click',e=>{const th=e.target.closest('th[data-sort]');if(!th)return;const k=th.dataset.sort;
+  if(statView.key===k){if(statView.dir>0)statView.dir=-1;else{statView.key=null;statView.dir=1;}}else{statView.key=k;statView.dir=['goals','yellow','excl','red','blue'].includes(k)?-1:1;}
+  renderStats();});
+$('statsFilter').onchange=e=>{statView.filter=e.target.value;renderStats();};
 function renderScore(){$('scoreA').textContent=scoreOf(match,'A');$('scoreB').textContent=scoreOf(match,'B');}
-function refresh(){if(!match)return;renderScore();renderEvents();renderStats();renderTimeoutIndicators();renderPenalties();}
+function refresh(){if(!match)return;renderScore();renderEvents();renderStats();renderTimeoutIndicators();renderPenalties();renderToTimer();}
 const INFO_FIELDS=[['liveDate','date'],['livePlace','place'],['liveNumber','number'],['liveRef1','ref1'],['liveRef2','ref2'],['liveScorer','scorer'],['liveTimer','timer']];
 function updateMatchUI(){
   const has=!!match;
@@ -775,7 +827,7 @@ $('finishMatch').onclick=()=>{
     switchTab('archive');return;
   }
   if(!confirm('Concludere e archiviare questa partita?'))return;
-  pauseClock();match.finished=true;match.finalElapsed=elapsedSecs();match.period=clock.period;
+  pauseClock();match.toTimer=null;match.finished=true;match.finalElapsed=elapsedSecs();match.period=clock.period;
   const list=archives();list.unshift(match);
   if(!store.set('handball_archive',list)){toast('Archiviazione non riuscita (memoria del browser piena?). Esporta un backup.',true,9000);return;}
   store.del('handball_live');match=null;mode='idle';updateMatchUI();switchTab('archive');
@@ -908,12 +960,14 @@ $('beepOn').checked=store.get('handball_beep',true)!==false;
 $('beepOn').onchange=()=>{unlockAudio();store.set('handball_beep',$('beepOn').checked);};
 $('beepPen').checked=store.get('handball_beep_pen',true)!==false;
 $('beepPen').onchange=()=>{unlockAudio();store.set('handball_beep_pen',$('beepPen').checked);};
+$('beepTo').checked=store.get('handball_beep_to',true)!==false;
+$('beepTo').onchange=()=>{unlockAudio();store.set('handball_beep_to',$('beepTo').checked);};
 if(loadLiveFromStorage()){updateMatchUI();switchTab('match');toast('Partita ripristinata: il cronometro è in pausa, premi “Avvia” per riprendere.',true,7000);}
 else updateMatchUI();
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist();}catch{}
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
 $('reopenBtn').onclick=()=>{if(mode!=='review')return;const id=reviewId;match=null;mode='idle';reviewId=null;if(loadLiveFromStorage()){}reopenArchive(id);};
-const APP_VERSION='v15';
+const APP_VERSION='v17';
 $('appVer').textContent=APP_VERSION;
 
 /* ==========================================================================
