@@ -128,10 +128,15 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;min-height:1.2em}
 input[type=date]::-webkit-calendar-picker-indicator{margin-left:auto}
 .event-actions{gap:16px}.event-card button{min-width:120px}
 .event-card select{margin-bottom:8px}
+
+.pen .chip.wait{background:#2a3a55;border-color:#7fb0ff;color:#dbe8ff}
+.pen .chip .mini{min-height:36px;min-width:44px;padding:0 10px;margin-left:6px;font-size:13px;border-radius:14px}
+.pen .chip.wait .mini{background:var(--lime);color:#0b1f33;border:0;font-weight:800}
+.verTag{font-size:11px;opacity:.7;margin-left:8px;font-weight:700}
 </style>
 </head>
 <body>
-<header><div><div class="brand">HANDBALL <span>SCORECARD</span></div><div class="tag">MATCH CONTROL • TEAM STATISTICS</div></div><div class="tag" id="saveStatus">Salvataggio locale attivo</div></header>
+<header><div><div class="brand">HANDBALL <span>SCORECARD</span></div><div class="tag">MATCH CONTROL • TEAM STATISTICS <span class="verTag" id="appVer">v12</span></div></div><div class="tag" id="saveStatus">Salvataggio locale attivo</div></header>
 <main>
 <nav class="tabs">
 <button class="tab active" data-tab="setup">Nuova partita</button>
@@ -421,6 +426,7 @@ function addEvent(t,type,person,kind,extra){
   const info=eventClockInfo();if(!info)return null;
   const ev={id:newId(),period:info.period,abs:info.abs,seconds:info.abs,time:mmss(info.abs),team:t,teamName:match.teams[t].name,
     pid:person?.id||'',player:person?.name||'',personType:person?(kind||'Giocatore'):'Squadra',type,...(extra||{})};
+  if(isExclusion(ev))ev.pend=true;   // la penalità parte con il pulsante «Avvia 2'» (alla ripresa del gioco)
   match.events.unshift(ev);
   if(isExclusion(ev)&&ev.personType==='Giocatore'&&exclCount(t,ev.pid)===3){
     match.events.unshift({id:newId(),period:info.period,abs:info.abs,seconds:info.abs,time:ev.time,team:t,teamName:ev.teamName,pid:ev.pid,player:ev.player,personType:'Giocatore',type:'Cartellino rosso',automatic:true,reason:'Terza esclusione da 2 minuti',sourceExclusionId:ev.id});
@@ -434,7 +440,9 @@ function doEvent(t,ev,opts={}){
     if(timeoutCount(t)>=3)return;
     const per=mode==='review'?null:clock.period;
     if(per!=null&&timeoutCount(t,per)>=2&&!confirm(`${match.teams[t].name} ha già chiesto 2 timeout in questo tempo (il regolamento ne prevede al massimo 2 per tempo e 3 a partita). Registrare comunque?`))return;
-    addEvent(t,ev,null,'Squadra');return;
+    const wasRunning=mode==='live'&&clock.running;
+    if(addEvent(t,ev,null,'Squadra')&&wasRunning){pauseClock();saveLive();toast('Timeout: cronometro fermato. Premi Avvia per riprendere il gioco.',false,5000);}
+    return;
   }
   const raw=$('pick'+t).value,sel=resolvePerson(t,raw);
   if(sel?.ambiguous){toast('Più persone corrispondono: scrivi nome completo o scegli dall’elenco.',true);return;}
@@ -481,27 +489,42 @@ $('eventFilter').onchange=e=>{filter=e.target.value;renderEvents();};
 /* Basato sul tempo di gioco cumulato: si ferma col cronometro, passa l'intervallo e prosegue nel 2° tempo. */
 const PEN_SECS=120;
 const penSeen=new Set();
+const penStart=e=>e.pstart!=null?e.pstart:(e.pend?null:e.abs);   // null = non ancora avviata (eventi vecchi: parte dall'evento)
 function activePenalties(t){
   if(!match||mode!=='live')return [];
   const now=gameSecs();
-  return match.events.filter(e=>e.team===t&&isExclusion(e)&&e.abs<=now&&now<e.abs+PEN_SECS)
-    .map(e=>({e,rem:e.abs+PEN_SECS-now})).sort((x,y)=>x.rem-y.rem);
+  return match.events.filter(e=>{if(e.team!==t||!isExclusion(e))return false;const st=penStart(e);return st==null||(st<=now&&now<st+PEN_SECS);})
+    .map(e=>{const st=penStart(e);return {e,st,rem:st==null?PEN_SECS:st+PEN_SECS-now};}).sort((x,y)=>(x.st==null)-(y.st==null)||x.rem-y.rem);
+}
+function startPenalty(id){
+  const e=match&&match.events.find(x=>x.id===id);if(!e)return;
+  e.pstart=gameSecs();e.pend=false;
+  if(!clock.running)toast("Esclusione avviata: il cronometro è fermo, i 2' scorreranno alla ripresa del gioco.",false,5000);
+  refresh();saveLive();
+}
+function resetPenalty(id){
+  const e=match&&match.events.find(x=>x.id===id);if(!e)return;
+  e.pstart=null;e.pend=true;refresh();saveLive();
 }
 function renderPenalties(){
   if(!match||mode!=='live'){['A','B'].forEach(t=>{$('pen'+t).innerHTML='';});penSeen.clear();return;}
   const now=gameSecs(),activeIds=new Set();
   ['A','B'].forEach(t=>{
     const act=activePenalties(t);act.forEach(p=>activeIds.add(p.e.id));
-    $('pen'+t).innerHTML=act.length?`<div class="onfield">In campo: <b>${Math.max(0,7-act.length)}</b> su 7 (−${act.length})</div>`+act.map(p=>`<span class="chip${p.rem<=15?' soon':''}" title="Rientra al ${mmss(p.e.abs+PEN_SECS)} di gioco">2' · ${esc(p.e.player||'Ufficiale')} · ${mmss(p.rem)}</span>`).join(''):'';
+    $('pen'+t).innerHTML=act.length?`<div class="onfield">In campo: <b>${Math.max(0,7-act.length)}</b> su 7 (−${act.length})</div>`+act.map(p=>{
+      const who=esc(p.e.player||'Ufficiale');
+      if(p.st==null)return `<span class="chip wait">2' · ${who} · in attesa <button class="mini pen-go" data-pstart="${p.e.id}">▶ Avvia 2'</button></span>`;
+      return `<span class="chip${p.rem<=15?' soon':''}">2' · ${who} · ${mmss(p.rem)} · rientro ${mmss(p.st+PEN_SECS)} <button class="mini pen-rs" data-prst="${p.e.id}" title="Riporta in attesa di avvio" aria-label="Riporta in attesa">↺</button></span>`;}).join(''):'';
   });
   activeIds.forEach(id=>penSeen.add(id));
   [...penSeen].forEach(id=>{
     if(activeIds.has(id))return;
     penSeen.delete(id);
-    const e=match.events.find(x=>x.id===id);
-    if(e&&now>=e.abs+PEN_SECS){toast(`Fine esclusione: ${e.player||'ufficiale'} (${e.teamName}) può rientrare, la squadra torna a +1.`,true,7000);beep('pen');}
+    const e=match.events.find(x=>x.id===id),st=e&&penStart(e);
+    if(e&&st!=null&&now>=st+PEN_SECS){toast(`Fine esclusione: ${e.player||'ufficiale'} (${e.teamName}) può rientrare, la squadra torna a +1.`,true,7000);beep('pen');}
   });
 }
+document.addEventListener('click',ev=>{const a=ev.target.closest('[data-pstart]'),b=ev.target.closest('[data-prst]');if(a)startPenalty(a.dataset.pstart);else if(b)resetPenalty(b.dataset.prst);});
 
 /* ============ rendering partita ============ */
 function renderEventActions(){
@@ -829,6 +852,8 @@ else updateMatchUI();
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist();}catch{}
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
 $('reopenBtn').onclick=()=>{if(mode!=='review')return;const id=reviewId;match=null;mode='idle';reviewId=null;if(loadLiveFromStorage()){}reopenArchive(id);};
+const APP_VERSION='v12';
+$('appVer').textContent=APP_VERSION;
 
 /* ==========================================================================
    Importazione distinta da foto / PDF / testo
@@ -1183,13 +1208,69 @@ async function getWorker(){
     }}}),120000);
   return IMP.worker;
 }
+/* seconda lettura: ogni riga viene ritagliata, ingrandita e riletta come "riga singola" ammettendo solo lettere:
+   niente cifre, bordi o simboli che confondono il riconoscimento dei nomi */
+const NAME_WL="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZàèéìòùÀÈÉÌÒÙáíóúçñ'’- ";
+const isAlphaWord=t=>/^[\p{L}'’\-]{2,}$/u.test(t.replace(/[.,:;]+$/,''))&&(t.match(/\p{L}/gu)||[]).length>=2;
+async function rereadCrop(w,canvas,x0,y0,x1,y1,H){
+  const ph=Math.round((y1-y0)*.35),pw=Math.round((y1-y0)*.6);
+  const sx=Math.max(0,x0-pw),sy=Math.max(0,y0-ph),ex=Math.min(canvas.width,x1+pw),ey=Math.min(canvas.height,y1+ph);
+  const sc=H/Math.max(1,(ey-sy)),cw=Math.max(8,Math.round((ex-sx)*sc))+40,ch=Math.round((ey-sy)*sc)+40;
+  const c=document.createElement('canvas');c.width=cw;c.height=ch;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,cw,ch);
+  x.imageSmoothingQuality='high';x.drawImage(canvas,sx,sy,ex-sx,ey-sy,20,20,cw-40,ch-40);
+  const {data}=await guard(w.recognize(c),60000);
+  return {text:String(data.text||'').replace(/\s+/g,' ').trim(),conf:data.confidence||0};
+}
+async function refineLines(w,canvas,lines,onProg){
+  await w.setParameters({tessedit_pageseg_mode:'7',tessedit_char_whitelist:NAME_WL,preserve_interword_spaces:'0'});
+  try{
+    let k=0;
+    for(const L of lines){
+      k++;onProg&&onProg(k,lines.length);
+      const ws=L.words||[];
+      /* serie più lunga di parole alfabetiche consecutive = il nome */
+      let best=null,cur=null;
+      ws.forEach((wd,i)=>{
+        if(wd.box&&isAlphaWord(wd.text)){if(!cur)cur={a:i,b:i};else cur.b=i;if(!best||(cur.b-cur.a)>(best.b-best.a))best={...cur};}
+        else if(!(wd.box&&/^[\p{L}]$/u.test(wd.text)&&cur))cur=null;
+      });
+      if(!best)continue;
+      const run=ws.slice(best.a,best.b+1),old=run.map(x=>x.text).join(' ');
+      if((old.match(/\p{L}/gu)||[]).length<4)continue;       // titoli/etichette brevi: lasciati così
+      if(/ufficial|addett|elenco|partecipan|cognome|nascita|matricola|firma|maglia|societ|girone|campionato|localit|gara n/i.test(old))continue;
+      const x0=Math.min(...run.map(r=>r.box.x0)),x1=Math.max(...run.map(r=>r.box.x1)),y0=Math.min(...run.map(r=>r.box.y0)),y1=Math.max(...run.map(r=>r.box.y1));
+      if(x1-x0<20||y1-y0<8)continue;
+      let cand=null;
+      for(const H of [56,90]){
+        const r=await rereadCrop(w,canvas,x0,y0,x1,y1,H);
+        const letters=(r.text.match(/\p{L}/gu)||[]).length;
+        if(letters>=3&&(!cand||r.conf>cand.conf))cand=r;
+      }
+      const oc=run.reduce((a,r)=>a+(r.conf||0),0)/run.length;
+      if(cand&&cand.conf>=Math.min(oc,70)-3){
+        const before=L.text;
+        L.text=ws.slice(0,best.a).map(r=>r.text).concat([cand.text],ws.slice(best.b+1).map(r=>r.text)).join(' ').replace(/\s+/g,' ').trim();
+        L.conf=Math.max(L.conf||0,cand.conf);L.refined=true;L.was=before;
+      }
+    }
+  }finally{
+    await w.setParameters({tessedit_pageseg_mode:String(IMP.psm),tessedit_char_whitelist:'',preserve_interword_spaces:'1'});
+  }
+}
 async function ocrPage(pg,i,n){
   const w=await getWorker();
   await w.setParameters({tessedit_pageseg_mode:String(IMP.psm),preserve_interword_spaces:'1',user_defined_dpi:'300'});
   IMP.ocrCtx={i,n};
   const canvas=prepForOCR(pg.src,IMP.rot);
   const {data}=await guard(w.recognize(canvas),240000);
-  if(Array.isArray(data.lines)&&data.lines.length)return data.lines.map(l=>({text:l.text.replace(/\n/g,' ').trim(),conf:l.confidence,words:(l.words||[]).map(w=>({text:w.text,conf:w.confidence}))}));
+  if(Array.isArray(data.lines)&&data.lines.length){
+    const lines=data.lines.map(l=>({text:l.text.replace(/\n/g,' ').trim(),conf:l.confidence,words:(l.words||[]).map(w=>({text:w.text,conf:w.confidence,box:w.bbox}))}));
+    if(!IMP.probe)try{
+      IMP.ocrCtx=null;
+      await refineLines(w,canvas,lines,(k,t)=>impProgress(`Seconda lettura dei nomi (${k} di ${t})…`,Math.round(60+k/t*38)));
+    }catch(e){/* la prima lettura resta valida */}
+    return lines;
+  }
   return String(data.text||'').split(/\n/).map(t=>({text:t,conf:data.confidence}));
 }
 function previewOf(src,rot){return drawTo(src,rot,1100).toDataURL('image/jpeg',.8);}
@@ -1233,9 +1314,8 @@ async function processFiles(files){
     impMsg(`Non sono riuscito a leggere il file: ${esc(err.message||err)}. Puoi riprovare, incollare il testo oppure inserire i dati a mano.`,'err');
   }
 }
-
 async function analyze(opts={}){
-  const run=IMP.run;IMP.busy=true;
+  const run=IMP.run;IMP.busy=true;if(!opts.autoRot)IMP.probe=false;
   try{
     const all=[];let usedOCR=false;
     const n=IMP.pages.filter(p=>p.src&&(!p.textLines||opts.forceOCR)).length;let idx=0;
@@ -1249,14 +1329,14 @@ async function analyze(opts={}){
     /* foto girata: se non si legge nulla, prova da sola le altre orientazioni e tiene la migliore */
     const nPl=r=>r.rows.filter(x=>x.type==='p').length;
     if(usedOCR&&nPl(res)<10&&!opts.noFallback&&!opts.autoRot&&IMP.rot===0){
-      let best={rot:0,rows:nPl(res)};
+      let best={rot:0,rows:nPl(res)};IMP.probe=true;
       for(const r of [90,270,180]){
         impProgress('Provo a ruotare il documento…',50);IMP.rot=r;
         const l=[];let i=0;for(const pg of IMP.pages){if(pg.src){l.push(...await ocrPage(pg,i++,1));}}
         if(run!==IMP.run)return;
         const n=nPl(parseRoster(l));if(n>best.rows)best={rot:r,rows:n};if(n>=10)break;
       }
-      IMP.rot=best.rot;
+      IMP.rot=best.rot;IMP.probe=false;
       if(best.rot!==0)return analyze({forceOCR:true,noFallback:true,autoRot:true});
     }
     if(!usedOCR&&res.rows.length<3&&IMP.pages.some(p=>p.src)&&!opts.noFallback)return analyze({forceOCR:true});    // PDF con poco testo utile
