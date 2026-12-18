@@ -142,6 +142,9 @@ input[type=date]::-webkit-calendar-picker-indicator{margin-left:auto}
 #toTimer .chip.soon{background:#4a2530;border-color:var(--red);color:#ffd5da}
 #toTimer .chip .mini{min-height:36px;min-width:44px;padding:0 10px;margin-left:6px;font-size:13px;border-radius:14px}
 #toTimer .chip.wait .mini[data-tostart]{background:var(--lime);color:#0b1f33;border:0;font-weight:800}
+
+.halfscore{font-size:clamp(15px,2.2vw,20px);font-weight:800;color:var(--muted);letter-spacing:.04em;font-variant-numeric:tabular-nums;margin:2px 0 0}
+.halfscore{margin:0 0 1.2em}
 </style>
 </head>
 <body>
@@ -187,7 +190,7 @@ input[type=date]::-webkit-calendar-picker-indicator{margin-left:auto}
 <div class="panel">
 <div class="scoreboard">
 <div class="team-score"><div class="name" id="liveNameA">Squadra A</div><div class="score" id="scoreA">0</div><div class="actions"><button class="secondary" data-score="A" data-d="1" aria-label="Aggiungi un gol alla squadra A">+1</button><button class="secondary" data-score="A" data-d="-1" aria-label="Annulla l'ultimo gol della squadra A">−1</button></div><div class="pen" id="penA" aria-live="polite"></div></div>
-<div class="clock"><div class="period" id="periodLabel">1° TEMPO</div><strong id="clock">00:00</strong><div class="small">CRONOMETRO DI GARA</div><div class="pen" id="toTimer"></div></div>
+<div class="clock"><div class="halfscore hidden" id="halfScore"></div><div class="period" id="periodLabel">1° TEMPO</div><strong id="clock">00:00</strong><div class="small">CRONOMETRO DI GARA</div><div class="pen" id="toTimer"></div></div>
 <div class="team-score"><div class="name" id="liveNameB">Squadra B</div><div class="score" id="scoreB">0</div><div class="actions"><button class="secondary" data-score="B" data-d="1" aria-label="Aggiungi un gol alla squadra B">+1</button><button class="secondary" data-score="B" data-d="-1" aria-label="Annulla l'ultimo gol della squadra B">−1</button></div><div class="pen" id="penB" aria-live="polite"></div></div>
 </div>
 <p class="small" style="text-align:center;margin:8px 0 0">I tasti +1 / −1 usano il giocatore scritto nel campo della squadra; senza giocatore il gol resta “non assegnato”. −1 annulla l'ultimo gol registrato.</p>
@@ -366,6 +369,10 @@ function updateClock(){
   const shown=mode==='review'?clockShown():clockShown();
   $('clock').textContent=mmss(shown);
   $('periodLabel').textContent=clock.phase==='break'?'INTERVALLO':(clock.period===1?'1° TEMPO':'2° TEMPO');
+  {const hs=$('halfScore');
+   if(clock.period===2&&clock.phase!=='break'||mode==='review'&&clock.period===2){const g=t=>match.events.filter(e=>e.team===t&&e.type==='Gol'&&Number(e.period||1)===1).length;
+     const txt=`1° tempo: ${g('A')} – ${g('B')}`;if(hs.textContent!==txt)hs.textContent=txt;hs.classList.remove('hidden');}
+   else hs.classList.add('hidden');}
   $('periodBtn').textContent=clock.phase==='break'?'Inizia 2° tempo':(clock.period===1?'Avvia intervallo':'Fine partita');
   $('playPause').textContent=clock.running?'Ⅱ Pausa':'▶ Avvia';
   const rv=mode==='review';
@@ -967,7 +974,7 @@ else updateMatchUI();
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist();}catch{}
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
 $('reopenBtn').onclick=()=>{if(mode!=='review')return;const id=reviewId;match=null;mode='idle';reviewId=null;if(loadLiveFromStorage()){}reopenArchive(id);};
-const APP_VERSION='v17';
+const APP_VERSION='v19';
 $('appVer').textContent=APP_VERSION;
 
 /* ==========================================================================
