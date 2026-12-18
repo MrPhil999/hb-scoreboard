@@ -371,7 +371,7 @@ function updateClock(){
   $('periodLabel').textContent=clock.phase==='break'?'INTERVALLO':(clock.period===1?'1° TEMPO':'2° TEMPO');
   {const hs=$('halfScore');
    if(clock.period===2&&clock.phase!=='break'||mode==='review'&&clock.period===2){const g=t=>match.events.filter(e=>e.team===t&&e.type==='Gol'&&Number(e.period||1)===1).length;
-     const txt=`1° tempo: ${g('A')} – ${g('B')}`;if(hs.textContent!==txt)hs.textContent=txt;hs.classList.remove('hidden');}
+     const txt=`1° TEMPO: ${g('A')} – ${g('B')}`;if(hs.textContent!==txt)hs.textContent=txt;hs.classList.remove('hidden');}
    else hs.classList.add('hidden');}
   $('periodBtn').textContent=clock.phase==='break'?'Inizia 2° tempo':(clock.period===1?'Avvia intervallo':'Fine partita');
   $('playPause').textContent=clock.running?'Ⅱ Pausa':'▶ Avvia';
