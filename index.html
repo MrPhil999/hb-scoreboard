@@ -1005,16 +1005,18 @@ function buildPDF(m){
   const summary=`<aside class="summary"><div class="pair head"><span>A</span><span>B</span></div>${lab('Risultato')}${pair(scoreOf(m,'A'),scoreOf(m,'B'))}${lab('1° Tempo')}${pair(h1('A'),h1('B'))}${lab('2° Tempo')}${pair(reg('A'),reg('B'))}${lab('1° Extra')}${pair('','')}${lab('2° Extra')}${pair('','')}${lab('7m.')}${pair(s7t('A')?s7g('A'):'',s7t('B')?s7g('B'):'')}<div class="gap"></div>${lab('7m. tiri/reti')}${pair(s7t('A')?s7t('A')+'/'+s7g('A'):'',s7t('B')?s7t('B')+'/'+s7g('B'):'')}<div class="gap"></div>${[0,1,2].map(i=>lab((i+1)+'° Time-out')+pair(to('A',i),to('B',i),'small')).join('')}</aside>`;
   /* progressione punteggio */
   let a=0,b=0,items=[],htDone=false;
-  const goals=chrono(m).filter(e=>e.type==='Gol'||e.type==='7 metri'),anyFirst=goals.some(e=>Number(e.period)===1);
+  const goals=chrono(m).filter(e=>['Gol','7 metri','Cartellino giallo','Cartellino rosso','Cartellino blu','Timeout'].includes(e.type)||isExclusion(e)),anyFirst=goals.some(e=>Number(e.period)===1);
   goals.forEach(e=>{
     if(!htDone&&anyFirst&&Number(e.period)===2){items.push(`<div class="pi ht">Fine 1° tempo ${a}–${b}</div>`);htDone=true;}
-    const miss=e.type==='7 metri';
-    if(!miss)e.team==='A'?a++:b++;                      // 7m non segnato: il punteggio resta quello del momento
+    const miss=e.type==='7 metri',isGoal=e.type==='Gol',isTO=e.type==='Timeout';
+    if(isGoal)e.team==='A'?a++:b++;                      // solo i gol cambiano il punteggio (7m non segnato, sanzioni e timeout lo lasciano invariato)
     const pl=m.teams[e.team].players.find(p=>e.pid?p.id===e.pid:p.name===e.player);
-    const note=miss?'7m non segnato':e.sevenM?'7m segnato':'';
-    items.push(`<div class="pi${miss?' miss':''}"><span>${fmt(e)}</span><b>${a}–${b}</b><span>${e.team}${pl?' · '+cell(pl.number):''}${note?`<em class="n7"> · ${note}</em>`:''}</span></div>`);
+    const who=isTO?'':pl?' · '+cell(pl.number):(e.player&&e.personType==='Ufficiale'?' · Uff. '+cell(e.player):'');
+    const lbl=miss?'7m non segnato':isGoal?(e.sevenM?'7m segnato':''):isTO?'Timeout':isExclusion(e)?"Esclusione 2'":e.type==='Cartellino giallo'?'Giallo':e.type==='Cartellino blu'?'Blu':e.type==='Cartellino rosso'?(e.automatic?'Rosso (3ª esclusione)':'Rosso'):'';
+    const cls=miss?' miss':isGoal?'':isTO?' to':' disc';
+    items.push(`<div class="pi${cls}"><span>${fmt(e)}</span><b>${a}–${b}</b><span>${e.team}${who}${lbl?`<em class="n7"> · ${lbl}</em>`:''}</span></div>`);
   });
-  const prog=`<section class="prog"><h3>Progressione del punteggio</h3><div class="pcols">${items.join('')||'<div class="small">Nessun gol registrato</div>'}</div></section>`;
+  const prog=`<section class="prog"><h3>Progressione del punteggio ed eventi</h3><div class="pcols">${items.join('')||'<div class="small">Nessun gol registrato</div>'}</div></section>`;
   const inf=m.info||{};
   const dt=inf.date?new Date(inf.date+'T12:00:00').toLocaleDateString('it-IT'):new Date(m.date).toLocaleDateString('it-IT');
   const head=`<div class="meta"><div><b>Data</b> ${cell(dt)}</div><div><b>Impianto</b> ${cell(inf.place)}</div><div><b>Gara n°</b> ${cell(inf.number)}</div><div><b>Stagione</b> ${cell(m.season)}</div></div><div class="final">${cell(m.teams.A.name)} <b>${scoreOf(m,'A')} – ${scoreOf(m,'B')}</b> ${cell(m.teams.B.name)}</div>`;
@@ -1033,7 +1035,7 @@ function buildPDF(m){
  .summary .lab{border:1px solid #2862a3;border-top:0;border-bottom:0;text-align:center;color:#1d4f91;font-size:9px;font-weight:bold;padding:4px 0;background:#fff}.summary .gap{height:22px}
  .sig{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0 4px;page-break-inside:avoid}.sig div{border-top:1px solid #2862a3;padding-top:2px;min-height:34px}.sig span{color:#315d91;display:block;font-size:7px}.sig i{font-style:normal;color:#111;font-size:8px}
  .notes{border:1px solid #2862a3;padding:4px 6px;margin-top:6px;page-break-inside:avoid}.notes h3{margin:0 0 3px;font-size:9px;color:#315d91}.notes p{margin:0;font-size:8px;color:#111}
- .prog{page-break-before:always}.prog h3{font-size:11px;color:#315d91;margin:0 0 6px}.pcols{columns:4;column-gap:10px;column-fill:balance}.pi{display:grid;grid-template-columns:34px 38px 1fr;gap:3px;border-bottom:1px dotted #8aa6c6;padding:2px 0;font-size:8px;break-inside:avoid}.pi b{color:#111}.pi.miss{color:#8a1c1c}.n7{font-style:normal;font-weight:bold}.pi.ht{display:block;background:#d6d8da;color:#111;text-align:center;font-weight:bold;margin:3px 0}
+ .prog{page-break-before:always}.prog h3{font-size:11px;color:#315d91;margin:0 0 6px}.pcols{columns:4;column-gap:10px;column-fill:balance}.pi{display:grid;grid-template-columns:34px 38px 1fr;gap:3px;border-bottom:1px dotted #8aa6c6;padding:2px 0;font-size:8px;break-inside:avoid}.pi b{color:#111}.pi.miss{color:#8a1c1c}.pi.disc{color:#7a4b00}.pi.to{color:#444}.pi.disc b,.pi.to b{font-weight:normal;color:#777}.n7{font-style:normal;font-weight:bold}.pi.ht{display:block;background:#d6d8da;color:#111;text-align:center;font-weight:bold;margin:3px 0}
  .foot{margin-top:5px;font-size:7px;color:#55718f;display:flex;justify-content:space-between}@media print{body{print-color-adjust:exact;-webkit-print-color-adjust:exact}.bar{display:none!important}}.bar{position:sticky;top:0;z-index:9;display:flex;gap:10px;padding:10px;margin:-8px -8px 10px;background:#0b1f33;font-family:-apple-system,Arial,sans-serif}.bar button{font:600 16px -apple-system,Arial,sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:0;background:#e8eef5;color:#0b1f33}.bar button.p{background:#9be15d}
  </style></head><body><div class="bar"><button onclick="back()">← Torna all'app</button><button class="p" onclick="window.print()">Stampa / PDF</button></div><div class="heading">${cell(m.championship||'MATCH REPORT')}</div>${head}<div class="page-grid"><div class="left">${teamTable('A')}${teamTable('B')}</div>${summary}</div>${sig}${prog}<div class="foot"><span>Report generato da Handball Scorecard</span><span>${new Date().toLocaleString('it-IT')}</span></div><script>function back(){window.close();setTimeout(function(){if(history.length>1)history.back();else location.href=location.origin+location.pathname.replace(/[^/]*$/,'')},250)}window.onload=()=>setTimeout(()=>window.print(),300)<\/script></body></html>`;
 }
@@ -1052,7 +1054,7 @@ else updateMatchUI();
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist();}catch{}
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
 $('reopenBtn').onclick=()=>{if(mode!=='review')return;const id=reviewId;match=null;mode='idle';reviewId=null;if(loadLiveFromStorage()){}reopenArchive(id);};
-const APP_VERSION='v25';
+const APP_VERSION='v26';
 $('appVer').textContent=APP_VERSION;
 
 /* ==========================================================================
