@@ -195,6 +195,7 @@ input[type=date]::-webkit-calendar-picker-indicator{margin-left:auto}
 </div>
 <p class="small" style="text-align:center;margin:8px 0 0">I tasti +1 / −1 usano il giocatore scritto nel campo della squadra; senza giocatore il gol resta “non assegnato”. −1 annulla l'ultimo gol registrato.</p>
 <div class="actions"><button class="primary" id="playPause">▶ Avvia</button><button class="secondary" id="periodBtn">Passa al 2° tempo</button><button class="secondary" id="resetClock">Azzera cronometro</button><button class="secondary" id="toggleClockEdit">Modifica cronometro</button><button class="danger" id="finishMatch">Concludi e archivia</button></div>
+<div id="undoPeriod"></div>
 <div class="actions"><label style="display:flex;gap:8px;align-items:center;margin:0"><input type="checkbox" id="beepOn" style="width:auto"> Segnale acustico a fine tempo</label><label style="display:flex;gap:8px;align-items:center;margin:0"><input type="checkbox" id="beepPen" style="width:auto"> Segnale acustico a fine esclusione (2')</label><label style="display:flex;gap:8px;align-items:center;margin:0"><input type="checkbox" id="beepTo" style="width:auto"> Segnale acustico a fine timeout (1')</label></div>
 <div id="clockEditPanel" class="event-card hidden" style="max-width:520px;margin:14px auto 0;text-align:left">
 <h3>Correzione cronometro ufficiale</h3><p class="small" id="clockEditHelp">Inserisci il valore mostrato dal cronometro ufficiale dell'arbitro. Per sicurezza, il cronometro di questa app verrà messo in pausa; dopo aver applicato la correzione potrai riavviarlo.</p>
@@ -216,6 +217,7 @@ input[type=date]::-webkit-calendar-picker-indicator{margin-left:auto}
 </section>
 
 <section id="archive" class="tabpage hidden"><div class="panel"><h1>Archivio partite</h1><p class="small">Le partite archiviate restano salvate nel browser di questo dispositivo. Scarica ogni tanto un backup: se i dati del browser vengono cancellati non sono recuperabili.</p>
+<div id="undoFinish"></div>
 <div id="archiveLive"></div>
 <div class="actions left"><button class="secondary" id="backupExport">⬇ Esporta backup (JSON)</button><button class="secondary" id="backupImportBtn">⬆ Importa backup</button><input type="file" id="backupImport" accept="application/json,.json" class="hidden"></div>
 <div id="archiveList"></div></div></section>
@@ -381,13 +383,35 @@ function updateClock(){
   $('finishMatch').className=rv?'secondary':'danger';
   $('reviewBanner').classList.toggle('hidden',!rv);
 }
-$('playPause').onclick=()=>{unlockAudio();if(clock.running)pauseClock();else startClock();saveLive();};
+$('playPause').onclick=()=>{clearUndoPeriod&&clearUndoPeriod();unlockAudio();if(clock.running)pauseClock();else startClock();saveLive();};
+let undoPeriod=null,undoPeriodTimer=null;
+function showUndoPeriod(msg){
+  const box=$('undoPeriod');
+  box.innerHTML=`<div class="notice warn">${esc(msg)} <button class="primary" id="undoPeriodBtn">↩ Annulla</button></div>`;
+  $('undoPeriodBtn').onclick=doUndoPeriod;
+  clearTimeout(undoPeriodTimer);undoPeriodTimer=setTimeout(clearUndoPeriod,30000);
+}
+function clearUndoPeriod(){undoPeriod=null;clearTimeout(undoPeriodTimer);const b=$('undoPeriod');if(b)b.innerHTML='';}
+function doUndoPeriod(){
+  const u=undoPeriod;if(!u||!match||mode!=='live'){clearUndoPeriod();return;}
+  pauseClock();
+  clock.period=u.period;clock.phase=u.phase;
+  clock.baseMs=u.elapsed+(u.running?Date.now()-u.t:0);   // il tempo trascorso dal clic non va perso
+  clearUndoPeriod();
+  if(u.running)startClock();
+  updateClock();saveLive();
+  toast('Operazione annullata: cronometro ripristinato.',false,4000);
+}
 $('periodBtn').onclick=()=>{
   if(!match||mode!=='live')return;
+  const snap={period:clock.period,phase:clock.phase,elapsed:elapsedMs(),running:clock.running,t:Date.now()};
+  const label=$('periodBtn').textContent;
   pauseClock();
   if(clock.period===1&&clock.phase==='play'){clock.phase='break';clock.baseMs=0;}
   else if(clock.phase==='break'){clock.phase='play';clock.period=2;clock.baseMs=0;}
-  else toast('Il secondo tempo è terminato. Usa “Concludi e archivia”.',true);
+  else toast('Il secondo tempo è terminato. Usa “Concludi e archivia” per chiudere e archiviare la partita.',true);
+  undoPeriod=snap;
+  showUndoPeriod(`Hai premuto «${label}»${snap.running?': il cronometro è stato fermato':''}.`);
   updateClock();saveLive();
 };
 $('resetClock').onclick=()=>{if(mode!=='live')return;pauseClock();if(confirm('Azzero il cronometro del tempo corrente?')){clock.baseMs=0;updateClock();saveLive();}};
@@ -795,6 +819,9 @@ $('startMatch').onclick=()=>{
 
 /* ============ archivio ============ */
 function renderArchive(){
+  const lf=lastFinish&&archives().find(x=>x.id===lastFinish.id);
+  $('undoFinish').innerHTML=lf?`<div class="notice warn">Partita conclusa e archiviata: <strong>${esc(lf.teams.A.name)} ${scoreOf(lf,'A')}–${scoreOf(lf,'B')} ${esc(lf.teams.B.name)}</strong>. Premuto per errore? <button class="primary" id="undoFinishBtn">↩ Annulla e torna alla partita</button></div>`:'';
+  if(lf)$('undoFinishBtn').onclick=()=>reopenArchive(lf.id,true);
   const list=archives(),live=(mode==='live'&&match)?{match}:store.get('handball_live');
   $('archiveLive').innerHTML=live&&live.match?`<div class="notice warn">Partita in corso: <strong>${esc(live.match.teams.A.name)} ${scoreOf(live.match,'A')}–${scoreOf(live.match,'B')} ${esc(live.match.teams.B.name)}</strong> <button class="primary mini" id="resumeLive" style="margin-left:8px">Riprendi partita</button></div>`:'';
   const r=$('resumeLive');if(r)r.onclick=()=>{if(mode!=='live'){loadLiveFromStorage();updateMatchUI();}switchTab('match');};
@@ -812,11 +839,13 @@ function loadArchive(id){
   clock.period=match.period||2;clock.phase='play';clock.baseMs=(match.finalElapsed||0)*1000;clock.running=false;
   updateMatchUI();switchTab('match');
 }
-function reopenArchive(id){
+let lastFinish=null;
+function reopenArchive(id,skipConfirm){
   const m=archives().find(x=>x.id===id);if(!m)return;
   const live=(mode==='live'&&match)||store.get('handball_live');
   if(live&&!(mode==='review')){toast('C\'è già una partita in corso: concludila e archiviala prima di riaprire un altro referto.',true,7000);return;}
-  if(!confirm(`Riaprire "${m.teams.A.name} – ${m.teams.B.name}" come partita in corso? Uscirà dall'archivio finché non la concluderai di nuovo.`))return;
+  if(!skipConfirm&&!confirm(`Riaprire "${m.teams.A.name} – ${m.teams.B.name}" come partita in corso? Uscirà dall'archivio finché non la concluderai di nuovo.`))return;
+  lastFinish=null;
   match=migrate(JSON.parse(JSON.stringify(m)));
   match.finished=false;mode='live';reviewId=null;
   clock.period=match.period||2;clock.phase='play';clock.baseMs=(match.finalElapsed||0)*1000;clock.running=false;
@@ -834,10 +863,10 @@ $('finishMatch').onclick=()=>{
     switchTab('archive');return;
   }
   if(!confirm('Concludere e archiviare questa partita?'))return;
-  pauseClock();match.toTimer=null;match.finished=true;match.finalElapsed=elapsedSecs();match.period=clock.period;
+  clearUndoPeriod();pauseClock();match.toTimer=null;match.finished=true;match.finalElapsed=elapsedSecs();match.period=clock.period;
   const list=archives();list.unshift(match);
   if(!store.set('handball_archive',list)){toast('Archiviazione non riuscita (memoria del browser piena?). Esporta un backup.',true,9000);return;}
-  store.del('handball_live');match=null;mode='idle';updateMatchUI();switchTab('archive');
+  store.del('handball_live');lastFinish={id:match.id,t:Date.now()};match=null;mode='idle';updateMatchUI();switchTab('archive');
 };
 
 /* ============ backup ============ */
@@ -974,7 +1003,7 @@ else updateMatchUI();
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist();}catch{}
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
 $('reopenBtn').onclick=()=>{if(mode!=='review')return;const id=reviewId;match=null;mode='idle';reviewId=null;if(loadLiveFromStorage()){}reopenArchive(id);};
-const APP_VERSION='v20';
+const APP_VERSION='v22';
 $('appVer').textContent=APP_VERSION;
 
 /* ==========================================================================
