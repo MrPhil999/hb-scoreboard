@@ -145,6 +145,14 @@ input[type=date]::-webkit-calendar-picker-indicator{margin-left:auto}
 
 .halfscore{font-size:clamp(15px,2.2vw,20px);font-weight:800;color:var(--muted);letter-spacing:.04em;font-variant-numeric:tabular-nums;margin:2px 0 0}
 .halfscore{margin:0 0 1.2em}
+
+.crop-wrap{display:block;width:100%;max-width:800px;margin:8px auto;padding:24px;box-sizing:border-box;overflow:hidden;touch-action:none;border-radius:8px;background:#0b1f33;line-height:0}.crop-in{position:relative}
+.crop-wrap canvas{width:100%;height:auto;display:block}
+#cropBox{position:absolute;border:2px solid var(--lime);box-shadow:0 0 0 100vmax rgba(5,12,24,.6);cursor:move;touch-action:none;box-sizing:border-box}
+#cropBox i{position:absolute;width:44px;height:44px;touch-action:none}
+#cropBox i::after{content:"";position:absolute;left:12px;top:12px;width:20px;height:20px;border-radius:50%;background:var(--lime);border:2px solid #0b1f33}
+#cropBox i[data-h=nw]{left:-22px;top:-22px;cursor:nwse-resize}#cropBox i[data-h=ne]{right:-22px;top:-22px;cursor:nesw-resize}
+#cropBox i[data-h=sw]{left:-22px;bottom:-22px;cursor:nesw-resize}#cropBox i[data-h=se]{right:-22px;bottom:-22px;cursor:nwse-resize}
 </style>
 </head>
 <body>
@@ -238,10 +246,17 @@ input[type=date]::-webkit-calendar-picker-indicator{margin-left:auto}
 </div>
 <div id="impProgress" class="hidden"><p id="impStatus" class="small"></p><progress id="impBar" max="100" value="0"></progress></div>
 <div id="impMsg"></div>
+<div id="impStepCrop" class="hidden">
+<p class="small"><strong>Seleziona l'area da leggere.</strong> Trascina il riquadro verde o i suoi angoli in modo da includere solo la tabella con numeri e nomi (escludi intestazione, firme e bordi del foglio). Se la pagina è girata, usa «Ruota».</p>
+<div class="crop-wrap" id="cropWrap"><div class="crop-in"><canvas id="cropCv"></canvas><div id="cropBox"><i data-h="nw"></i><i data-h="ne"></i><i data-h="sw"></i><i data-h="se"></i></div></div></div>
+<p class="small" id="cropPageLbl"></p>
+<div class="actions left"><button class="secondary mini hidden" id="cropPrev">◀ Pagina prec.</button><button class="secondary mini hidden" id="cropNext">Pagina succ. ▶</button><button class="secondary mini" id="cropRotate">↻ Ruota</button></div>
+<div class="actions"><button class="primary" id="cropRun">Leggi solo l'area selezionata</button><button class="secondary" id="cropAll">Leggi tutta la pagina</button></div>
+</div>
 <div id="impStep2" class="hidden">
 <div class="review">
 <div><h3>Documento originale</h3><div class="preview" id="impPreview"></div>
-<div class="actions left"><button class="secondary mini" id="impZoom">🔍 Ingrandisci / riduci</button><button class="secondary mini" id="impRotate">↻ Ruota e rianalizza</button><button class="secondary mini" id="impRetry">Riprova OCR (altra modalità)</button></div></div>
+<div class="actions left"><button class="secondary mini" id="impZoom">🔍 Ingrandisci / riduci</button><button class="secondary mini" id="impCrop">✂ Seleziona area e rileggi</button><button class="secondary mini" id="impRotate">↻ Ruota e rianalizza</button><button class="secondary mini" id="impRetry">Riprova OCR (altra modalità)</button></div></div>
 <div><h3>Dati riconosciuti — controlla e correggi</h3>
 <div class="legend"><span><i class="dot" style="background:var(--orange)"></i>riconoscimento incerto</span><span><i class="dot" style="background:var(--red)"></i>da correggere</span></div>
 <div id="impMeta"></div>
@@ -1037,7 +1052,7 @@ else updateMatchUI();
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist();}catch{}
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
 $('reopenBtn').onclick=()=>{if(mode!=='review')return;const id=reviewId;match=null;mode='idle';reviewId=null;if(loadLiveFromStorage()){}reopenArchive(id);};
-const APP_VERSION='v24';
+const APP_VERSION='v25';
 $('appVer').textContent=APP_VERSION;
 
 /* ==========================================================================
@@ -1281,8 +1296,14 @@ function boxBlur(a,w,h,r){
   return o;
 }
 /* livella l'illuminazione (ombre, sfondo grigio) e aumenta il contrasto dell'inchiostro */
-function prepForOCR(src,rot){
-  const long=Math.max(src.width,src.height),c=drawTo(src,rot,Math.min(3400,Math.max(2200,long)));
+function prepForOCR(src,rot,crop){
+  const long=Math.max(src.width,src.height);let c;
+  if(crop){   // ritaglio: si ingrandisce la pagina in modo che l'area scelta resti ben definita
+    const T=Math.min(5200,Math.max(2200,Math.round(2800/Math.max(.15,crop.w,crop.h)))),full=drawTo(src,rot,Math.min(T,Math.max(long,2200)*2));
+    const cw=Math.max(50,Math.round(full.width*crop.w)),ch=Math.max(50,Math.round(full.height*crop.h));
+    c=document.createElement('canvas');c.width=cw;c.height=ch;const cx=c.getContext('2d',{willReadFrequently:true});cx.fillStyle='#fff';cx.fillRect(0,0,cw,ch);
+    cx.drawImage(full,Math.round(full.width*crop.x),Math.round(full.height*crop.y),cw,ch,0,0,cw,ch);
+  }else c=drawTo(src,rot,Math.min(3400,Math.max(2200,long)));
   const w=c.width,h=c.height,ctx=c.getContext('2d',{willReadFrequently:true});
   const img=ctx.getImageData(0,0,w,h),d=img.data,n=w*h,g=new Float32Array(n);
   for(let i=0,j=0;i<n;i++,j+=4)g[i]=d[j]*.299+d[j+1]*.587+d[j+2]*.114;
@@ -1357,7 +1378,7 @@ function impProgress(text,pct){impShow('impProgress',text!=null);if(text!=null){
 function openImport(t){
   IMP.team=t;IMP.pages=[];IMP.rows=[];IMP.unrec=[];IMP.rot=0;IMP.psm=6;IMP.run++;
   $('impTitle').textContent=`Importa distinta — Squadra ${t}`+($('name'+t).value.trim()?` (${$('name'+t).value.trim()})`:'');
-  impShow('impStep1',true);impShow('impStep2',false);impProgress(null);impMsg('');
+  impShow('impStep1',true);impShow('impStep2',false);impShow('impStepCrop',false);impProgress(null);impMsg('');
   $('impPaste').value='';
   $('importModal').classList.remove('hidden');document.body.style.overflow='hidden';
 }
@@ -1446,7 +1467,7 @@ async function ocrPage(pg,i,n){
   const w=await getWorker();
   await w.setParameters({tessedit_pageseg_mode:String(IMP.psm),preserve_interword_spaces:'1',user_defined_dpi:'300'});
   IMP.ocrCtx={i,n};
-  const canvas=prepForOCR(pg.src,IMP.rot);
+  const canvas=prepForOCR(pg.src,IMP.rot,pg.crop&&pg.cropRot===IMP.rot?pg.crop:null);
   const {data}=await guard(w.recognize(canvas),240000);
   if(Array.isArray(data.lines)&&data.lines.length){
     const lines=data.lines.map(l=>({text:l.text.replace(/\n/g,' ').trim(),conf:l.confidence,words:(l.words||[]).map(w=>({text:w.text,conf:w.confidence,box:w.bbox}))}));
@@ -1492,6 +1513,7 @@ async function processFiles(files){
       }
     }
     if(run!==IMP.run)return;
+    if(IMP.pages.some(p=>p.src&&!p.textLines)){IMP.cropForce=false;showCrop();IMP.busy=false;return;}
     await analyze();
   }catch(err){
     if(run!==IMP.run)return;
@@ -1513,7 +1535,7 @@ async function analyze(opts={}){
     let res=parseRoster(all);
     /* foto girata: se non si legge nulla, prova da sola le altre orientazioni e tiene la migliore */
     const nPl=r=>r.rows.filter(x=>x.type==='p').length;
-    if(usedOCR&&nPl(res)<10&&!opts.noFallback&&!opts.autoRot&&IMP.rot===0){
+    if(usedOCR&&nPl(res)<10&&!opts.noFallback&&!opts.autoRot&&IMP.rot===0&&!IMP.pages.some(p=>p.crop)){
       let best={rot:0,rows:nPl(res)};IMP.probe=true;
       for(const r of [90,270,180]){
         impProgress('Provo a ruotare il documento…',50);IMP.rot=r;
@@ -1539,11 +1561,11 @@ async function analyze(opts={}){
 /* ---------- schermata di revisione ---------- */
 const TYPE_LABEL={p:'Giocatore',o:'Ufficiale',a:'Addetto arbitro',x:'Ignora'};
 function showReview(){
-  impShow('impStep1',false);impShow('impStep2',true);
+  impShow('impStep1',false);impShow('impStepCrop',false);impShow('impStep2',true);
   const prev=$('impPreview');prev.innerHTML='';prev.classList.toggle('zoom',IMP.zoom);
   IMP.pages.forEach(pg=>{if(pg.src){const im=new Image();im.alt='Documento: '+(pg.label||'');im.src=previewOf(pg.src,IMP.rot);prev.appendChild(im);}});
   const hasSrc=IMP.pages.some(p=>p.src);
-  ['impZoom','impRotate','impRetry'].forEach(id=>impShow(id,hasSrc));
+  ['impZoom','impRotate','impRetry','impCrop'].forEach(id=>impShow(id,hasSrc));
   $('impPreview').parentElement.classList.toggle('hidden',!hasSrc);
   $('impRaw').value=IMP.raw;
   renderRows();renderMeta();
@@ -1614,6 +1636,56 @@ $('impReparse').onclick=()=>{
   const lines=$('impRaw').value.split(/\r?\n/).map(t=>({text:t,conf:100}));
   const res=parseRoster(lines);annotateRows(res.rows);IMP.rows=res.rows;IMP.unrec=res.unrec;IMP.raw=$('impRaw').value;IMP.meta=parseMeta(lines);renderRows();renderUnrec();renderMeta();
 };
+
+/* ---------- selezione dell'area da leggere (ritaglio) ---------- */
+const CROP={r:{x:.02,y:.02,w:.96,h:.96},drag:null,idx:0};
+const cropPages=()=>IMP.pages.filter(p=>p.src);
+function showCrop(){
+  if(!cropPages().length){analyze({forceOCR:true});return;}
+  CROP.idx=0;impShow('impStep1',false);impShow('impStep2',false);impShow('impStepCrop',true);impProgress(null);drawCrop();
+}
+function drawCrop(){
+  const pgs=cropPages(),pg=pgs[CROP.idx];if(!pg)return;
+  const c=drawTo(pg.src,IMP.rot,1100),cv=$('cropCv');cv.width=c.width;cv.height=c.height;cv.getContext('2d').drawImage(c,0,0);
+  const saved=store.get('handball_crop');
+  CROP.r={...(pg.crop&&pg.cropRot===IMP.rot?pg.crop:(saved&&saved.w?saved:{x:.02,y:.02,w:.96,h:.96}))};
+  $('cropPageLbl').textContent=pgs.length>1?`Pagina ${CROP.idx+1} di ${pgs.length}`:'';
+  $('cropPrev').classList.toggle('hidden',pgs.length<2);$('cropNext').classList.toggle('hidden',pgs.length<2);
+  placeCrop();
+}
+function placeCrop(){const b=$('cropBox'),r=CROP.r;b.style.left=r.x*100+'%';b.style.top=r.y*100+'%';b.style.width=r.w*100+'%';b.style.height=r.h*100+'%';}
+function saveCropOfCurrent(){const pg=cropPages()[CROP.idx];if(pg){pg.crop={...CROP.r};pg.cropRot=IMP.rot;}}
+const clamp01=(v,a,b)=>Math.min(b,Math.max(a,v));
+(function(){
+  const box=$('cropBox');
+  box.addEventListener('pointerdown',e=>{CROP.drag={m:(e.target.dataset&&e.target.dataset.h)||'move',sx:e.clientX,sy:e.clientY,r:{...CROP.r}};try{box.setPointerCapture(e.pointerId);}catch{}e.preventDefault();});
+  box.addEventListener('pointermove',e=>{
+    const d=CROP.drag;if(!d)return;const rc=$('cropCv').getBoundingClientRect(),dx=(e.clientX-d.sx)/rc.width,dy=(e.clientY-d.sy)/rc.height,r=d.r,M=.06;let n={...r};
+    if(d.m==='move'){n.x=clamp01(r.x+dx,0,1-r.w);n.y=clamp01(r.y+dy,0,1-r.h);}
+    else{
+      if(d.m.includes('w')){const nx=clamp01(r.x+dx,0,r.x+r.w-M);n.w=r.w+(r.x-nx);n.x=nx;}
+      if(d.m.includes('e')){n.w=clamp01(r.w+dx,M,1-r.x);}
+      if(d.m.includes('n')){const ny=clamp01(r.y+dy,0,r.y+r.h-M);n.h=r.h+(r.y-ny);n.y=ny;}
+      if(d.m.includes('s')){n.h=clamp01(r.h+dy,M,1-r.y);}
+    }
+    CROP.r=n;placeCrop();e.preventDefault();
+  });
+  const end=()=>{CROP.drag=null;};box.addEventListener('pointerup',end);box.addEventListener('pointercancel',end);
+})();
+function cropGo(useCrop){
+  saveCropOfCurrent();
+  cropPages().forEach(p=>{if(useCrop){if(!p.crop||p.cropRot!==IMP.rot){p.crop={...CROP.r};p.cropRot=IMP.rot;}}else{p.crop=null;}});
+  if(useCrop&&CROP.r.w*CROP.r.h<.95)store.set('handball_crop',CROP.r);else if(!useCrop)store.del('handball_crop');
+  impShow('impStepCrop',false);IMP.psm=6;impProgress('Lettura dell\'area selezionata…',5);
+  analyze({forceOCR:!!IMP.cropForce});
+}
+$('cropAll').onclick=()=>cropGo(false);
+$('cropRun').onclick=()=>cropGo(true);
+$('cropRotate').onclick=()=>{IMP.rot=(IMP.rot+90)%360;IMP.pages.forEach(p=>{p.crop=null;});drawCrop();};
+$('cropPrev').onclick=()=>{saveCropOfCurrent();CROP.idx=(CROP.idx-1+cropPages().length)%cropPages().length;drawCrop();};
+$('cropNext').onclick=()=>{saveCropOfCurrent();CROP.idx=(CROP.idx+1)%cropPages().length;drawCrop();};
+$('impCrop').onclick=()=>{IMP.cropForce=true;showCrop();};
+
 $('impZoom').onclick=()=>{IMP.zoom=!IMP.zoom;$('impPreview').classList.toggle('zoom',IMP.zoom);};
 async function reOCR(){
   if(IMP.rows.some(r=>r.edited)&&!confirm('Rileggendo il documento perderai le correzioni fatte nella tabella. Continuare?'))return false;
