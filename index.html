@@ -160,6 +160,7 @@ input[type=date]::-webkit-calendar-picker-indicator{margin-left:auto}
 <div class="panel"><h1>Configurazione partita</h1>
 <p class="small">Inserisci le due squadre, i 16 atleti e i 5 ufficiali per squadra, a mano oppure importando la distinta da foto, PDF o testo (poi correggi i dati prima di applicarli). L'addetto all'arbitro è un campo separato. Puoi lasciare vuote le righe non utilizzate.</p>
 <div id="liveNotice" class="notice warn hidden"></div>
+<p class="small" id="draftNote" style="color:var(--lime);margin:4px 0"></p>
 <div class="grid2"><div><label for="championship">Campionato e girone</label><input id="championship" placeholder="Es. Serie B Maschile - Girone A"></div><div><label for="season">Stagione sportiva</label><input id="season" placeholder="Es. 2026/2027"></div></div>
 <div class="grid4">
 <div><label for="infoDate">Data gara</label><input id="infoDate" type="date"></div>
@@ -180,7 +181,7 @@ input[type=date]::-webkit-calendar-picker-indicator{margin-left:auto}
 <div class="import-bar"><button class="secondary" data-import="B">📷 Importa distinta (foto / PDF / testo)</button><button class="secondary" data-clear="B">Svuota</button></div>
 <div class="roster-list"><div id="playersB"></div><h3>Ufficiali di squadra</h3><div id="officialsB"></div><label for="addettoB">Addetto all'arbitro</label><input id="addettoB" placeholder="Nome addetto all'arbitro"></div></div>
 </div>
-<div class="actions"><button class="primary" id="startMatch">Crea e avvia partita</button></div></div>
+<div class="actions"><button class="primary" id="startMatch">Crea e avvia partita</button><button class="secondary" id="clearDraft">Svuota tutti i campi</button></div></div>
 </section>
 
 <section id="match" class="tabpage hidden">
@@ -815,7 +816,37 @@ $('startMatch').onclick=()=>{
   rememberPlayers([...teams.A.players,...teams.B.players]);
   mode='live';reviewId=null;clock.period=1;clock.phase='play';clock.baseMs=0;clock.running=false;
   updateMatchUI();saveLive();switchTab('match');
+  resetSetupForm();store.del(DRAFT_KEY);lastDraftJSON='';setDraftNote(false);   // i dati sono ormai nella partita: la bozza non serve più
 };
+
+
+/* ============ bozza della nuova partita (salvataggio automatico) ============ */
+const DRAFT_KEY='handball_draft';
+const draftFields=()=>[...document.querySelectorAll('#setup input[id],#setup select[id],#setup textarea[id]')].filter(e=>!e.disabled);
+function draftSnapshot(){const o={};draftFields().forEach(e=>{o[e.id]=e.type==='checkbox'?e.checked:e.value;});return o;}
+let lastDraftJSON='';
+function saveDraft(){
+  const o=draftSnapshot(),json=JSON.stringify(o);
+  if(json===lastDraftJSON)return;lastDraftJSON=json;
+  const filled=Object.keys(o).some(k=>/^(A|B)(player|off)\d+$|^name[AB]$|^addetto[AB]$|^championship$|^infoPlace$|^infoNumber$|^infoRef[12]$|^infoScorer$|^infoTimer$/.test(k)&&String(o[k]).trim());
+  if(!filled){store.del(DRAFT_KEY);setDraftNote(false);return;}
+  if(store.set(DRAFT_KEY,{v:1,saved:Date.now(),fields:o}))setDraftNote(true);
+}
+function setDraftNote(on){const n=$('draftNote');if(n)n.textContent=on?'💾 Bozza salvata automaticamente su questo dispositivo: se esci dall\'app ritrovi i dati inseriti.':'';}
+function restoreDraft(){
+  const d=store.get(DRAFT_KEY);if(!d||!d.fields)return false;
+  draftFields().forEach(e=>{if(e.id in d.fields){if(e.type==='checkbox')e.checked=!!d.fields[e.id];else e.value=d.fields[e.id];}});
+  lastDraftJSON=JSON.stringify(draftSnapshot());setDraftNote(true);return true;
+}
+function resetSetupForm(){
+  ['A','B'].forEach(clearTeamFields);
+  ['nameA','nameB','championship','infoPlace','infoNumber','infoRef1','infoRef2','infoScorer','infoTimer'].forEach(id=>{const e=$(id);if(e)e.value='';});
+  $('infoDate').value=todayISO();
+}
+setInterval(saveDraft,1500);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)saveDraft();});
+window.addEventListener('pagehide',saveDraft);
+$('clearDraft').onclick=()=>{if(!confirm('Svuotare tutti i campi della nuova partita (bozza compresa)?'))return;resetSetupForm();store.del(DRAFT_KEY);lastDraftJSON='';setDraftNote(false);toast('Bozza svuotata.',false,3000);};
 
 /* ============ archivio ============ */
 function renderArchive(){
@@ -994,6 +1025,7 @@ function buildPDF(m){
 
 /* ============ avvio ============ */
 buildSetup();
+if(typeof restoreDraft==='function')try{restoreDraft();}catch(e){}
 $('beepOn').checked=store.get('handball_beep',true)!==false;
 $('beepOn').onchange=()=>{unlockAudio();store.set('handball_beep',$('beepOn').checked);};
 $('beepPen').checked=store.get('handball_beep_pen',true)!==false;
@@ -1005,7 +1037,7 @@ else updateMatchUI();
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist();}catch{}
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
 $('reopenBtn').onclick=()=>{if(mode!=='review')return;const id=reviewId;match=null;mode='idle';reviewId=null;if(loadLiveFromStorage()){}reopenArchive(id);};
-const APP_VERSION='v23';
+const APP_VERSION='v24';
 $('appVer').textContent=APP_VERSION;
 
 /* ==========================================================================
