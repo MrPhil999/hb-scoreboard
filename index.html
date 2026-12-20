@@ -1159,11 +1159,11 @@ function makeCSV(m){
   if(m.shoot&&m.shoot.kicks&&m.shoot.kicks.length)rows.push(['di cui tiri da 7 metri',`${shootGoals(m,'A')}-${shootGoals(m,'B')}`]);
   return '\ufeff'+rows.map(r=>r.map(csvEscape).join(';')).join('\r\n');
 }
-$('exportCSV').onclick=()=>{if(match)download(`handball-${safeName(match)}.csv`,makeCSV(match),'text/csv;charset=utf-8');};
-function exportArchivedCSV(id){const m=archives().find(x=>x.id===id);if(m){migrate(m);download(`handball-${safeName(m)}.csv`,makeCSV(m),'text/csv;charset=utf-8');}}
+$('exportCSV').onclick=()=>{if(match&&checkBeforeExport(match))download(`handball-${safeName(match)}.csv`,makeCSV(match),'text/csv;charset=utf-8');};
+function exportArchivedCSV(id){const m=archives().find(x=>x.id===id);if(m){migrate(m);if(!checkBeforeExport(m))return;download(`handball-${safeName(m)}.csv`,makeCSV(m),'text/csv;charset=utf-8');}}
 
 /* ============ export PDF / stampa ============ */
-function openPDF(m){const w=window.open('','_blank');if(!w){toast('Consenti i popup per creare il PDF.',true);return;}w.document.write(buildPDF(m));w.document.close();}
+function openPDF(m){if(!checkBeforeExport(m))return;const w=window.open('','_blank');if(!w){toast('Consenti i popup per creare il PDF.',true);return;}w.document.write(buildPDF(m));w.document.close();}
 $('exportPDF').onclick=()=>{if(match)openPDF(match);};
 function exportArchivedPDF(id){const m=archives().find(x=>x.id===id);if(m){migrate(m);openPDF(m);}}
 function buildPDF(m){
@@ -1266,7 +1266,7 @@ else updateMatchUI();
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist();}catch{}
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
 $('reopenBtn').onclick=()=>{if(mode!=='review')return;const id=reviewId;match=null;mode='idle';reviewId=null;if(loadLiveFromStorage()){}reopenArchive(id);};
-const APP_VERSION='v35';
+const APP_VERSION='v36';
 $('appVer').textContent=APP_VERSION;
 
 /* blocca / sblocca il tabellone in alto (scelta ricordata) */
@@ -1362,6 +1362,40 @@ function shootItems(m,a0,b0){
   const c=shootCalc(sh),out=[`<div class="pi ht">Tiri da 7 metri (inizia ${esc(m.teams[sh.first].name)}) · si sommano al punteggio ${a0}–${b0}</div>`],g={A:a0,B:b0};
   sh.kicks.forEach((k,i)=>{const t=c.teamAt(i);if(k.goal)g[t]++;out.push(`<div class="pi${k.goal?'':' miss'}"><span>Rig. ${Math.floor(Math.floor(i/2)/SH_N)+1}ª s.</span><b>${g.A}–${g.B}</b><span>${t} · ${esc(k.number)} ${esc(k.name)}<em class="n7"> · ${k.goal?'segnato':'non segnato'}</em></span></div>`);});
   return out;
+}
+
+
+/* ============ controlli di coerenza prima dell'esportazione ============ */
+function consistencyIssues(m){
+  const out=[],i=m.info||{},keep=match;
+  const miss=[];[['date','data'],['place','impianto'],['number','numero gara'],['ref1','arbitro 1'],['ref2','arbitro 2'],['scorer','segnapunti'],['timer','cronometrista']].forEach(([k,l])=>{if(!String(i[k]||'').trim())miss.push(l);});
+  if(miss.length)out.push('Dati gara mancanti: '+miss.join(', ')+'.');
+  ['A','B'].forEach(t=>{
+    const tm=m.teams[t],pl=(tm.players||[]).filter(p=>p.name||p.number);
+    if(!pl.length)out.push(`${tm.name}: nessun giocatore in distinta.`);
+    const seen={};pl.forEach(p=>{const n=String(p.number||'').trim();if(n){if(seen[n])out.push(`${tm.name}: maglia n° ${n} assegnata a più giocatori (${seen[n]} e ${p.name}).`);seen[n]=p.name;}else out.push(`${tm.name}: ${p.name} senza numero di maglia.`);});
+    [1,2].forEach(per=>{const n=m.events.filter(e=>e.team===t&&e.type==='Timeout'&&Number(e.period)===per).length;if(n>2)out.push(`${tm.name}: ${n} timeout nel ${per}° tempo (massimo 2).`);});
+    const ids=new Set((tm.players||[]).map(p=>p.id));
+    const ghost=m.events.filter(e=>e.team===t&&e.personType==='Giocatore'&&e.pid&&!ids.has(e.pid));
+    if(ghost.length)out.push(`${tm.name}: ${ghost.length} eventi di giocatori non più in distinta.`);
+    const x3={};m.events.filter(e=>e.team===t&&isExclusion(e)&&e.pid).forEach(e=>{x3[e.pid]=(x3[e.pid]||0)+1;});
+    Object.keys(x3).forEach(k=>{if(x3[k]>3){const p=(tm.players||[]).find(q=>q.id===k);out.push(`${tm.name}: ${p?p.name:'un giocatore'} ha ${x3[k]} esclusioni (massimo 3).`);}});
+    const dq=m.events.filter(e=>e.team===t&&e.personType==='Giocatore'&&e.pid&&(e.type==='Cartellino rosso'||e.type==='Cartellino blu')&&!e.automatic);const dqs={};dq.forEach(e=>{dqs[e.pid]=(dqs[e.pid]||0)+1;});
+    Object.keys(dqs).forEach(k=>{if(dqs[k]>1){const p=(tm.players||[]).find(q=>q.id===k);out.push(`${tm.name}: ${p?p.name:'un giocatore'} ha più di un cartellino di squalifica.`);}});
+  });
+  if(m.events.some(e=>Number(e.period)>=3&&e.type==='Timeout'))out.push('Timeout registrati nei tempi supplementari (non previsti).');
+  try{match=m;const bad=m.events.filter(e=>anomalyOf(e));bad.slice(0,6).forEach(e=>out.push(`${e.teamName}, ${perLabel(e.period)} ${e.time}: ${e.type} di ${e.player} – ${anomalyOf(e)}.`));if(bad.length>6)out.push(`…e altre ${bad.length-6} anomalie sugli eventi.`);}finally{match=keep;}
+  if(m.scoreAdj&&(m.scoreAdj.A||m.scoreAdj.B))out.push(`Punteggio corretto a mano (A ${m.scoreAdj.A>0?'+':''}${m.scoreAdj.A||0}, B ${m.scoreAdj.B>0?'+':''}${m.scoreAdj.B||0}) rispetto ai gol registrati.`);
+  const x=m.config&&m.config.extra;
+  if(m.finished&&scoreOf(m,'A')===scoreOf(m,'B')&&!shootGoals(m,'A')&&!shootGoals(m,'B')&&x&&x.on&&x.so&&m.events.some(e=>Number(e.period)>=4))out.push('Pari dopo i supplementari ma nessun tiro da 7 metri registrato.');
+  if(m.shoot&&m.shoot.kicks&&m.shoot.kicks.length&&!shootCalc(m.shoot).winner)out.push('Tiri da 7 metri iniziati ma senza un vincitore.');
+  if(!m.events.length)out.push('Nessun evento registrato.');
+  return out;
+}
+function checkBeforeExport(m){
+  let iss=[];try{iss=consistencyIssues(m);}catch(e){return true;}
+  if(!iss.length)return true;
+  return confirm('CONTROLLI PRIMA DELL\'ESPORTAZIONE\n\n'+iss.map(x=>'• '+x).join('\n')+'\n\nEsportare comunque? (Annulla per tornare a correggere)');
 }
 
 /* ==========================================================================
