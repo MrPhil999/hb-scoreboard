@@ -69,7 +69,7 @@ details.panel-d summary{cursor:pointer;font-weight:750;color:var(--muted)}
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#0f2a1c;border:1px solid var(--lime);color:#eaffc9;padding:12px 18px;border-radius:12px;font-weight:700;z-index:200;max-width:92vw;box-shadow:0 8px 30px rgba(0,0,0,.5)}
 #toast.warn{background:#3b2b14;border-color:var(--orange);color:#ffe2bd}
 /* import modal */
-#importModal,#fixModal{position:fixed;inset:0;background:rgba(3,8,16,.82);z-index:100;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:clamp(8px,2vw,28px)}
+#importModal,#fixModal,#timeModal,#rosterModal{position:fixed;inset:0;background:rgba(3,8,16,.82);z-index:100;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:clamp(8px,2vw,28px)}
 .modal{background:#101e33;border:1px solid var(--line);border-radius:18px;width:min(1180px,100%);padding:clamp(14px,2vw,24px)}
 .modal-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}.modal-head h2{margin:0}
 .drop{border:2px dashed var(--line);border-radius:14px;padding:26px 14px;text-align:center;color:var(--muted)}
@@ -153,6 +153,15 @@ input[type=date]::-webkit-calendar-picker-indicator{margin-left:auto}
 #cropBox i::after{content:"";position:absolute;left:12px;top:12px;width:20px;height:20px;border-radius:50%;background:var(--lime);border:2px solid #0b1f33}
 #cropBox i[data-h=nw]{left:-22px;top:-22px;cursor:nwse-resize}#cropBox i[data-h=ne]{right:-22px;top:-22px;cursor:nesw-resize}
 #cropBox i[data-h=sw]{left:-22px;bottom:-22px;cursor:nesw-resize}#cropBox i[data-h=se]{right:-22px;bottom:-22px;cursor:nwse-resize}
+#timeModal{z-index:120;align-items:center}
+#rosterModal{z-index:115}
+.panel-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.panel-head h2{margin:0}
+.roster-grid{display:grid;grid-template-columns:1fr;gap:18px;margin:10px 0}@media(min-width:800px){.roster-grid{grid-template-columns:1fr 1fr}}
+.rcol h3{margin:0 0 6px}.rcol h4{margin:12px 0 6px;font-size:14px;opacity:.8}
+.rrow{display:grid;grid-template-columns:64px 1fr 18px;gap:6px;margin-bottom:6px;align-items:center}
+.rrow.off{grid-template-columns:54px 1fr 18px}
+.rrow .rrole{font-size:13px;opacity:.8}.rlock{color:var(--orange);font-size:12px}
+.rrow input{min-width:0}
 </style>
 </head>
 <body>
@@ -212,7 +221,7 @@ input[type=date]::-webkit-calendar-picker-indicator{margin-left:auto}
 <div class="actions left"><button class="primary" id="applyClockEdit">Applica correzione</button><button class="secondary" id="cancelClockEdit">Annulla</button></div>
 </div>
 </div>
-<div class="panel"><h2>Registra evento</h2><div class="event-actions" id="eventActions"></div></div>
+<div class="panel"><div class="panel-head"><h2>Registra evento</h2><button class="secondary mini" id="openRoster">✎ Modifica distinte</button></div><div class="event-actions" id="eventActions"></div></div>
 <div class="match-layout">
 <div><div class="panel"><h2>Cronologia eventi</h2><label for="eventFilter">Filtra per tipo</label><select id="eventFilter"><option value="all">Tutti gli eventi</option><option>Gol</option><option>Esclusione 2'</option><option>Cartellino giallo</option><option>Cartellino rosso</option><option>Cartellino blu</option><option>Timeout</option><option>7 metri</option></select>
 <div class="event-list table-wrap"><table class="event-table"><thead><tr><th>Tempo</th><th>Squadra</th><th>Persona</th><th>Tipo</th><th>Evento</th><th>Correzione</th></tr></thead><tbody id="eventRows"></tbody></table></div></div></div>
@@ -232,6 +241,8 @@ input[type=date]::-webkit-calendar-picker-indicator{margin-left:auto}
 <div id="archiveList"></div></div></section>
 </main>
 
+<div id="rosterModal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="rosterTitle"><div class="modal" style="max-width:980px;margin:auto"><div class="modal-head"><h2 id="rosterTitle">Modifica distinte</h2><button class="secondary" id="rosterCancel">✕ Chiudi</button></div><p class="small">Correggi nomi e numeri: le modifiche valgono anche per gli eventi già registrati. Chi ha eventi (●) non può essere eliminato, solo corretto. Le righe vuote servono per aggiungere giocatori o ufficiali.</p><div class="roster-grid" id="rosterBody"></div><div class="actions"><button class="primary" id="rosterSave">Salva modifiche</button></div></div></div>
+<div id="timeModal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="timeTitle"><div class="modal" style="max-width:480px;margin:auto"><div class="modal-head"><h2 id="timeTitle">Modifica tempo</h2></div><p id="timeMsg"></p><label for="timeVal">Tempo dell'evento (mm:ss)</label><input id="timeVal" type="text" inputmode="numeric" autocomplete="off" placeholder="mm:ss"><div id="timeStartRow" class="hidden"><label for="timeStart">Inizio dei 2' (mm:ss) – il rientro è 2' dopo</label><input id="timeStart" type="text" inputmode="numeric" autocomplete="off" placeholder="mm:ss"></div><p id="timeErr" class="small" style="color:var(--orange);min-height:1.2em"></p><div class="actions"><button class="primary" id="timeOk">Salva tempo</button><button class="secondary" id="timeCancel">Annulla</button></div></div></div>
 <div id="fixModal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="fixTitle"><div class="modal" style="max-width:520px;margin:auto"><div class="modal-head"><h2 id="fixTitle">Cambia giocatore</h2></div><p id="fixMsg"></p><select id="fixSel"></select><div class="actions" style="margin-top:12px"><button class="primary" id="fixOk">Cambia giocatore</button><button class="secondary" id="fixKeep">Chiudi</button></div></div></div>
 <div id="importModal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="impTitle">
 <div class="modal">
@@ -623,6 +634,80 @@ document.addEventListener('click',ev=>{
   else if(ev.target.closest('[data-toclose]')){match.toTimer=null;saveLive();renderToTimer();}
 });
 
+/* ============ modifica distinte a partita avviata ============ */
+function openRoster(){
+  if(!match)return;
+  const hasEv=(t,id)=>match.events.some(e=>e.team===t&&e.pid===id);
+  $('rosterBody').innerHTML=['A','B'].map(t=>{
+    const tm=match.teams[t],rows=[];
+    for(let i=0;i<16;i++){const p=tm.players[i];rows.push(`<div class="rrow"><input class="rnum" data-t="${t}" data-k="num" data-i="${i}" ${p?`data-id="${esc(p.id)}"`:''} inputmode="numeric" maxlength="3" placeholder="N°" value="${p?esc(String(p.number==='—'?'':p.number)):''}" aria-label="Numero maglia"><input class="rname" data-t="${t}" data-k="name" data-i="${i}" placeholder="Giocatore ${i+1}" value="${p?esc(p.name):''}" aria-label="Cognome e nome">${p&&hasEv(t,p.id)?'<span class="rlock" title="Ha eventi registrati: non può essere eliminato">●</span>':''}</div>`);}
+    const offs=OFFICIAL_ROLES.map((r,i)=>{const o=(tm.officials||[]).find(x=>x.role===r);return `<div class="rrow off"><span class="rrole">Uff. ${r.slice(-1)}</span><input class="rname" data-t="${t}" data-k="off" data-r="${r}" ${o?`data-id="${esc(o.id)}"`:''} placeholder="Ufficiale ${r.slice(-1)}" value="${o?esc(o.name):''}" aria-label="Ufficiale ${r.slice(-1)}">${o&&hasEv(t,o.id)?'<span class="rlock" title="Ha eventi registrati: non può essere eliminato">●</span>':''}</div>`;});
+    return `<section class="rcol"><h3>Squadra ${t}</h3><label>Nome squadra</label><input class="rname" data-t="${t}" data-k="team" value="${esc(tm.name)}"><h4>Giocatori</h4>${rows.join('')}<h4>Ufficiali</h4>${offs.join('')}<label>Addetto all'arbitro</label><input class="rname" data-t="${t}" data-k="addetto" value="${esc(tm.addetto||'')}"></section>`;
+  }).join('');
+  $('rosterModal').classList.remove('hidden');
+}
+function closeRoster(){$('rosterModal').classList.add('hidden');}
+$('openRoster').onclick=openRoster;$('rosterCancel').onclick=closeRoster;
+$('rosterSave').onclick=()=>{
+  const q=(t,sel)=>[...$('rosterBody').querySelectorAll(`[data-t="${t}"]${sel}`)];
+  const upd={},errors=[],dups=[];
+  for(const t of ['A','B']){
+    const tm=match.teams[t],players=[],officials=[],seen={};
+    q(t,'[data-k="name"]').forEach(nameEl=>{
+      const i=nameEl.dataset.i,numEl=$('rosterBody').querySelector(`[data-t="${t}"][data-k="num"][data-i="${i}"]`);
+      const name=nameEl.value.trim(),num=numEl.value.trim(),id=numEl.dataset.id;
+      if(!name){if(id&&match.events.some(e=>e.team===t&&e.pid===id))errors.push(`Squadra ${t}: ${tm.players.find(p=>p.id===id).name} ha eventi registrati e non può essere eliminato (puoi solo correggerne i dati).`);else if(!id&&num)errors.push(`Squadra ${t}: riga ${Number(i)+1} con numero ${num} ma senza nome.`);if(!(id&&match.events.some(e=>e.team===t&&e.pid===id)))return;players.push({id,number:num||'—',name:tm.players.find(p=>p.id===id).name});return;}
+      if(num){if(seen[num])dups.push(`${num} (squadra ${t})`);seen[num]=1;}
+      players.push({id:id||uid(),number:num||'—',name});
+    });
+    q(t,'[data-k="off"]').forEach(el=>{
+      const name=el.value.trim(),id=el.dataset.id,role=el.dataset.r;
+      if(!name){if(id&&match.events.some(e=>e.team===t&&e.pid===id)){errors.push(`Squadra ${t}: l'ufficiale ${role.slice(-1)} ha eventi registrati e non può essere eliminato.`);officials.push({id,role,name:(tm.officials||[]).find(o=>o.id===id).name});}return;}
+      officials.push({id:id||uid(),role,name});
+    });
+    upd[t]={name:q(t,'[data-k="team"]')[0].value.trim()||tm.name,players,officials,addetto:q(t,'[data-k="addetto"]')[0].value.trim()};
+  }
+  if(errors.length){alert('Correggi prima:\n\n'+errors.join('\n'));return;}
+  if(dups.length&&!confirm('Numeri di maglia ripetuti: '+dups.join(', ')+'. Salvare comunque?'))return;
+  ['A','B'].forEach(t=>{
+    const tm=match.teams[t],u=upd[t];
+    tm.name=u.name;tm.players=u.players;tm.officials=u.officials;tm.addetto=u.addetto;
+    const byId={};[...u.players,...u.officials].forEach(x=>byId[x.id]=x.name);
+    match.events.forEach(e=>{if(e.team!==t)return;e.teamName=u.name;if(e.pid&&byId[e.pid])e.player=byId[e.pid];});
+  });
+  closeRoster();updateMatchUI();saveLive();
+  toast('Distinte aggiornate: nomi e numeri corretti anche negli eventi già registrati.',false,5000);
+};
+
+/* ============ modifica del tempo di sanzioni e timeout ============ */
+let timeEditId=null;
+const parseMMSS=v=>{const m=/^\s*(\d{1,3})\s*[:.]\s*(\d{1,2})\s*$/.exec(v||'');if(!m||Number(m[2])>59)return null;return Number(m[1])*60+Number(m[2]);};
+function openTimeEdit(id){
+  const e=match&&match.events.find(x=>x.id===id);if(!e||e.automatic)return;
+  timeEditId=id;
+  const label=isExclusion(e)?"Esclusione 2'":e.type;
+  $('timeMsg').innerHTML=`<b>${esc(label)}</b> – ${esc(e.teamName)}${e.player?' – '+esc(e.player):''}. Inserisci il tempo di gioco in minuti e secondi (cumulato dall'inizio della partita, es. 42:15).`;
+  $('timeVal').value=mmss(e.abs);
+  const st=isExclusion(e)?penStart(e):null;
+  $('timeStartRow').classList.toggle('hidden',!(isExclusion(e)&&st!=null));
+  $('timeStart').value=st!=null?mmss(st):'';
+  $('timeErr').textContent='';
+  $('timeModal').classList.remove('hidden');setTimeout(()=>$('timeVal').focus(),50);
+}
+function closeTimeEdit(){$('timeModal').classList.add('hidden');timeEditId=null;}
+$('timeCancel').onclick=closeTimeEdit;
+$('timeOk').onclick=()=>{
+  const e=match&&match.events.find(x=>x.id===timeEditId);if(!e){closeTimeEdit();return;}
+  const a=parseMMSS($('timeVal').value);if(a==null){$('timeErr').textContent='Formato non valido: usa mm:ss (es. 12:30).';return;}
+  let st=null;
+  if(!$('timeStartRow').classList.contains('hidden')){st=parseMMSS($('timeStart').value);if(st==null){$('timeErr').textContent="Inizio dei 2' non valido: usa mm:ss.";return;}if(st<a){$('timeErr').textContent="L'inizio dei 2' non può essere prima della sanzione.";return;}if(mode==='live'&&st>gameSecs()){$('timeErr').textContent="L'inizio dei 2' non può essere successivo al tempo di gioco attuale.";return;}}
+  e.abs=a;e.seconds=a;e.time=mmss(a);e.period=a<=(match.config.duration1||30)*60?1:2;
+  if(st!=null){e.pstart=st;e.pend=false;}
+  rebuildAutoReds();refresh();saveLive();closeTimeEdit();toast('Tempo aggiornato.',false,3000);
+};
+['timeVal','timeStart'].forEach(i=>$(i).addEventListener('keydown',ev=>{if(ev.key==='Enter')$('timeOk').click();}));
+$('eventRows').addEventListener('click',ev=>{const b=ev.target.closest('[data-time]');if(b)openTimeEdit(b.dataset.time);});
+
 /* ============ timer esclusioni da 2 minuti ============ */
 /* Basato sul tempo di gioco cumulato: si ferma col cronometro, passa l'intervallo e prosegue nel 2° tempo. */
 const PEN_SECS=120;
@@ -670,11 +755,11 @@ function renderEventActions(){
   ['A','B'].forEach(t=>{
     const div=document.createElement('div');div.className='event-card';
     const cls={'Cartellino giallo':'card-yellow','Cartellino rosso':'card-red','Cartellino blu':'card-blue'};
-    div.innerHTML=`<h3>${esc(match.teams[t].name)}</h3><label for="sel${t}">Scegli dall'elenco</label><select id="sel${t}"><option value="">— Seleziona giocatore o ufficiale —</option><optgroup label="Giocatori">${getPeople(t).filter(p=>p.kind==='Giocatore').map(p=>`<option value="${esc(p.label)}">${esc(p.label)}</option>`).join('')}</optgroup><optgroup label="Ufficiali">${getPeople(t).filter(p=>p.kind==='Ufficiale').map(p=>`<option value="${esc(p.label)}">${esc(p.label)}</option>`).join('')}</optgroup></select><label for="pick${t}">…oppure digita numero o nome</label><input id="pick${t}" type="text" list="peopleList${t}" placeholder="Es. 7 oppure Rossi Mario" autocomplete="off"><datalist id="peopleList${t}">${getPeople(t).map(p=>`<option value="${esc(p.label)}"></option>`).join('')}</datalist><div class="row" style="margin-top:10px">${EVENT_BUTTONS.map(e=>e==='Timeout'?`<button class="secondary timeout-button" data-team="${t}" data-event="Timeout"><span>Timeout</span><span class="timeout-lights" role="img" aria-label="Tre indicatori dei timeout"><i class="timeout-light"></i><i class="timeout-light"></i><i class="timeout-light"></i></span><span class="timeout-count">0/3</span></button>`:`<button class="secondary ${cls[e]||''}" data-team="${t}" data-event="${esc(e)}">${esc(EVENT_LABEL[e]||e)}</button>`).join('')}</div>`;
+    div.innerHTML=`<h3>${esc(match.teams[t].name)}</h3><label for="sel${t}">Giocatore / ufficiale</label><select id="sel${t}"><option value="">— Seleziona giocatore o ufficiale —</option><optgroup label="Giocatori">${getPeople(t).filter(p=>p.kind==='Giocatore').map(p=>`<option value="${esc(p.label)}">${esc(p.label)}</option>`).join('')}</optgroup><optgroup label="Ufficiali">${getPeople(t).filter(p=>p.kind==='Ufficiale').map(p=>`<option value="${esc(p.label)}">${esc(p.label)}</option>`).join('')}</optgroup></select><input id="pick${t}" type="hidden"><div class="row" style="margin-top:10px">${EVENT_BUTTONS.map(e=>e==='Timeout'?`<button class="secondary timeout-button" data-team="${t}" data-event="Timeout"><span>Timeout</span><span class="timeout-lights" role="img" aria-label="Tre indicatori dei timeout"><i class="timeout-light"></i><i class="timeout-light"></i><i class="timeout-light"></i></span><span class="timeout-count">0/3</span></button>`:`<button class="secondary ${cls[e]||''}" data-team="${t}" data-event="${esc(e)}">${esc(EVENT_LABEL[e]||e)}</button>`).join('')}</div>`;
     root.appendChild(div);
   });
   root.querySelectorAll('button').forEach(b=>b.onclick=()=>doEvent(b.dataset.team,b.dataset.event));
-  ['A','B'].forEach(t=>{const sel=$('sel'+t),inp=$('pick'+t);sel.onchange=()=>{inp.value=sel.value;};inp.addEventListener('input',()=>{if(sel.value!==inp.value)sel.value='';});});
+  ['A','B'].forEach(t=>{const sel=$('sel'+t),inp=$('pick'+t);sel.onchange=()=>{inp.value=sel.value;};});
 }
 function renderTimeoutIndicators(){
   ['A','B'].forEach(t=>{
@@ -686,7 +771,7 @@ function renderTimeoutIndicators(){
 function renderEvents(){
   if(!match)return;
   const list=match.events.filter(e=>filter==='all'||(filter==="Esclusione 2'"?isExclusion(e):e.type===filter));
-  $('eventRows').innerHTML=list.map(e=>`<tr><td>${esc(e.period)}T ${esc(e.time)}</td><td>${esc(e.teamName)}</td><td>${anomalyOf(e)?'<span title="Evento da verificare" style="color:var(--orange)">⚠ </span>':''}${esc(e.player||(e.type==='Gol'?'Non assegnato':'—'))}</td><td>${esc(e.personType||'Giocatore')}</td><td><span class="badge">${esc(isExclusion(e)?"Esclusione 2'":e.type==='Gol'&&e.sevenM?'Gol 7m':e.type==='7 metri'?'7m non segnato':e.type)}${e.automatic?' (automatico)':''}</span></td><td>${e.automatic?'—':`${e.personType==='Squadra'?'':`<button class="secondary mini" data-fix="${esc(e.id)}">Cambia</button> `}<button class="danger mini" data-annul="${esc(e.id)}">Annulla</button>`}</td></tr>`).join('')||'<tr><td colspan="6" class="small">Nessun evento registrato</td></tr>';
+  $('eventRows').innerHTML=list.map(e=>`<tr><td>${esc(e.period)}T ${esc(e.time)}</td><td>${esc(e.teamName)}</td><td>${anomalyOf(e)?'<span title="Evento da verificare" style="color:var(--orange)">⚠ </span>':''}${esc(e.player||(e.type==='Gol'?'Non assegnato':'—'))}</td><td>${esc(e.personType||'Giocatore')}</td><td><span class="badge">${esc(isExclusion(e)?"Esclusione 2'":e.type==='Gol'&&e.sevenM?'Gol 7m':e.type==='7 metri'?'7m non segnato':e.type)}${e.automatic?' (automatico)':''}</span></td><td>${e.automatic?'—':`${e.personType==='Squadra'?'':`<button class="secondary mini" data-fix="${esc(e.id)}">Cambia</button> `}${(e.type==='Timeout'||isExclusion(e)||/^Cartellino/.test(e.type))?`<button class="secondary mini" data-time="${esc(e.id)}">Tempo</button> `:''}<button class="danger mini" data-annul="${esc(e.id)}">Annulla</button>`}</td></tr>`).join('')||'<tr><td colspan="6" class="small">Nessun evento registrato</td></tr>';
 }
 function playerStats(m,t,p){
   const ev=m.events.filter(e=>e.team===t&&(e.personType||'Giocatore')==='Giocatore'&&(e.pid?e.pid===p.id:e.player===p.name));
@@ -1054,7 +1139,7 @@ else updateMatchUI();
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist();}catch{}
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
 $('reopenBtn').onclick=()=>{if(mode!=='review')return;const id=reviewId;match=null;mode='idle';reviewId=null;if(loadLiveFromStorage()){}reopenArchive(id);};
-const APP_VERSION='v27';
+const APP_VERSION='v29';
 $('appVer').textContent=APP_VERSION;
 
 /* ==========================================================================
