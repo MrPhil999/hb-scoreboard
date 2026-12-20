@@ -162,6 +162,30 @@ input[type=date]::-webkit-calendar-picker-indicator{margin-left:auto}
 .rrow.off{grid-template-columns:54px 1fr 18px}
 .rrow .rrole{font-size:13px;opacity:.8}.rlock{color:var(--orange);font-size:12px}
 .rrow input{min-width:0}
+
+/* tabellone fisso in alto: resta visibile mentre il resto della pagina scorre */
+.live-top{position:sticky;top:0;top:env(safe-area-inset-top,0px);z-index:30;margin:0 -4px 12px;padding:4px 4px 0;background:linear-gradient(#08111f 85%,rgba(8,17,31,0))}
+.live-top .panel{margin-bottom:6px;padding:8px 12px;box-shadow:0 6px 18px rgba(0,0,0,.45)}
+.live-top .scoreboard{gap:8px}
+.live-top .team-score{padding:6px 8px}
+.live-top .team-score .name{font-size:clamp(14px,1.8vw,18px)}
+.live-top .score{font-size:clamp(38px,6vw,58px);line-height:1.05}
+.live-top .clock strong{font-size:clamp(30px,5vw,48px);line-height:1.1}
+.live-top .clock .small{display:none}
+.live-top .halfscore{margin-bottom:.3em}
+.live-top .scoreboard .actions{margin-top:4px;gap:6px}.live-top .scoreboard .actions button{min-height:44px;min-width:56px;font-size:17px}
+.live-top>.panel>.actions{margin-top:6px;gap:8px}.live-top>.panel>.actions button{min-height:44px}
+.live-top .pen{margin-top:4px}
+@media(max-width:699px){.live-top .score{font-size:40px}.live-top .clock strong{font-size:30px}}
+
+.live-top .clock{min-width:0}.clock-btns{display:flex;flex-direction:column;gap:6px;align-items:stretch;margin-top:6px}
+.clock-btns button{min-height:44px;padding:0 14px;font-size:16px;white-space:nowrap}
+
+.live-top .panel{position:relative}
+.periodrow{display:flex;align-items:center;justify-content:center;gap:8px}.pinbtn{min-height:36px!important;min-width:36px!important;width:36px;height:36px;padding:0!important;font-size:17px!important;border-radius:18px!important;line-height:1}
+.live-top.unpinned{position:static;background:none;margin-bottom:12px}
+.live-top.unpinned .panel{box-shadow:none}
+.pinbtn.off{opacity:.8}
 </style>
 </head>
 <body>
@@ -205,15 +229,17 @@ input[type=date]::-webkit-calendar-picker-indicator{margin-left:auto}
 <div id="matchEmpty" class="panel"><h2>Nessuna partita in corso</h2><p class="small">Crea una nuova partita dalla scheda “Nuova partita” oppure aprine una dall'archivio.</p></div>
 <div id="matchBody" class="hidden">
 <div id="reviewBanner" class="notice warn hidden">Stai modificando un referto archiviato: le modifiche vengono salvate automaticamente. Il cronometro è disattivato. <button class="primary mini" id="reopenBtn" style="margin-left:8px">Riapri e continua</button></div>
-<div class="panel">
+<div class="live-top" id="liveTop"><div class="panel">
 <div class="scoreboard">
 <div class="team-score"><div class="name" id="liveNameA">Squadra A</div><div class="score" id="scoreA">0</div><div class="actions"><button class="secondary" data-score="A" data-d="1" aria-label="Aggiungi un gol alla squadra A">+1</button><button class="secondary" data-score="A" data-d="-1" aria-label="Annulla l'ultimo gol della squadra A">−1</button></div><div class="pen" id="penA" aria-live="polite"></div></div>
-<div class="clock"><div class="halfscore hidden" id="halfScore"></div><div class="period" id="periodLabel">1° TEMPO</div><strong id="clock">00:00</strong><div class="small">CRONOMETRO DI GARA</div><div class="pen" id="toTimer"></div></div>
+<div class="clock"><div class="halfscore hidden" id="halfScore"></div><div class="periodrow"><div class="period" id="periodLabel">1° TEMPO</div><button class="secondary pinbtn" id="pinBtn" aria-pressed="true" title="Tabellone bloccato in alto: tocca per sbloccarlo" aria-label="Blocca o sblocca il tabellone">🔒</button></div><strong id="clock">00:00</strong><div class="small">CRONOMETRO DI GARA</div><div class="actions clock-btns"><button class="primary" id="playPause">▶ Avvia</button><button class="secondary" id="periodBtn">Passa al 2° tempo</button></div><div class="pen" id="toTimer"></div></div>
 <div class="team-score"><div class="name" id="liveNameB">Squadra B</div><div class="score" id="scoreB">0</div><div class="actions"><button class="secondary" data-score="B" data-d="1" aria-label="Aggiungi un gol alla squadra B">+1</button><button class="secondary" data-score="B" data-d="-1" aria-label="Annulla l'ultimo gol della squadra B">−1</button></div><div class="pen" id="penB" aria-live="polite"></div></div>
 </div>
-<p class="small" style="text-align:center;margin:8px 0 0">I tasti +1 / −1 usano il giocatore scritto nel campo della squadra; senza giocatore il gol resta “non assegnato”. −1 annulla l'ultimo gol registrato.</p>
-<div class="actions"><button class="primary" id="playPause">▶ Avvia</button><button class="secondary" id="periodBtn">Passa al 2° tempo</button><button class="secondary" id="resetClock">Azzera cronometro</button><button class="secondary" id="toggleClockEdit">Modifica cronometro</button><button class="danger" id="finishMatch">Concludi e archivia</button></div>
 <div id="undoPeriod"></div>
+</div></div>
+<div class="panel">
+<p class="small" style="text-align:center;margin:0 0 8px">I tasti +1 / −1 (accanto al punteggio) usano il giocatore scelto nella tendina della squadra; senza giocatore il gol resta “non assegnato”. −1 annulla l'ultimo gol registrato.</p>
+<div class="actions"><button class="secondary" id="resetClock">Azzera cronometro</button><button class="secondary" id="toggleClockEdit">Modifica cronometro</button><button class="danger" id="finishMatch">Concludi e archivia</button></div>
 <div class="actions"><label style="display:flex;gap:8px;align-items:center;margin:0"><input type="checkbox" id="beepOn" style="width:auto"> Segnale acustico a fine tempo</label><label style="display:flex;gap:8px;align-items:center;margin:0"><input type="checkbox" id="beepPen" style="width:auto"> Segnale acustico a fine esclusione (2')</label><label style="display:flex;gap:8px;align-items:center;margin:0"><input type="checkbox" id="beepTo" style="width:auto"> Segnale acustico a fine timeout (1')</label></div>
 <div id="clockEditPanel" class="event-card hidden" style="max-width:520px;margin:14px auto 0;text-align:left">
 <h3>Correzione cronometro ufficiale</h3><p class="small" id="clockEditHelp">Inserisci il valore mostrato dal cronometro ufficiale dell'arbitro. Per sicurezza, il cronometro di questa app verrà messo in pausa; dopo aver applicato la correzione potrai riavviarlo.</p>
@@ -1139,8 +1165,17 @@ else updateMatchUI();
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist();}catch{}
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
 $('reopenBtn').onclick=()=>{if(mode!=='review')return;const id=reviewId;match=null;mode='idle';reviewId=null;if(loadLiveFromStorage()){}reopenArchive(id);};
-const APP_VERSION='v29';
+const APP_VERSION='v31';
 $('appVer').textContent=APP_VERSION;
+
+/* blocca / sblocca il tabellone in alto (scelta ricordata) */
+function applyPin(){
+  const on=store.get('handball_pin',true)!==false;
+  $('liveTop').classList.toggle('unpinned',!on);
+  const b=$('pinBtn');b.textContent=on?'🔒':'🔓';b.title=on?'Tabellone bloccato in alto: tocca per sbloccarlo':'Tabellone sbloccato: tocca per bloccarlo in alto';b.classList.toggle('off',!on);b.setAttribute('aria-pressed',String(on));
+}
+$('pinBtn').onclick=()=>{store.set('handball_pin',store.get('handball_pin',true)===false);applyPin();};
+applyPin();
 
 /* ==========================================================================
    Importazione distinta da foto / PDF / testo
