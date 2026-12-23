@@ -69,7 +69,7 @@ details.panel-d summary{cursor:pointer;font-weight:750;color:var(--muted)}
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#0f2a1c;border:1px solid var(--lime);color:#eaffc9;padding:12px 18px;border-radius:12px;font-weight:700;z-index:200;max-width:92vw;box-shadow:0 8px 30px rgba(0,0,0,.5)}
 #toast.warn{background:#3b2b14;border-color:var(--orange);color:#ffe2bd}
 /* import modal */
-#importModal,#fixModal,#timeModal,#rosterModal,#shootModal,#undoModal{position:fixed;inset:0;background:rgba(3,8,16,.82);z-index:100;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:clamp(8px,2vw,28px)}
+#importModal,#fixModal,#timeModal,#rosterModal,#shootModal,#undoModal,#offModal{position:fixed;inset:0;background:rgba(3,8,16,.82);z-index:100;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:clamp(8px,2vw,28px)}
 .modal{background:#101e33;border:1px solid var(--line);border-radius:18px;width:min(1180px,100%);padding:clamp(14px,2vw,24px)}
 .modal-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}.modal-head h2{margin:0}
 .drop{border:2px dashed var(--line);border-radius:14px;padding:26px 14px;text-align:center;color:var(--muted)}
@@ -210,6 +210,19 @@ input[type=date]::-webkit-calendar-picker-indicator{margin-left:auto}
 .undo-last{color:#ffb3a7;border:2px solid #ff9a8a;margin-right:26px}.undo-last:disabled{opacity:.4;border-color:transparent;color:inherit}
 
 .panel-sub summary{cursor:pointer;padding:8px 0}.panel-sub .event-table th,.panel-sub .event-table td{padding:4px 6px}
+
+.logo-row{display:flex;gap:10px;align-items:center;margin:8px 0;flex-wrap:wrap}
+.logo-thumb,.logo-empty{width:56px;height:56px;border-radius:8px;flex:none}
+.logo-thumb{object-fit:contain;background:#fff;padding:4px}
+.logo-empty{border:2px dashed #6f86a8;display:flex;align-items:center;justify-content:center;color:#6f86a8;font-size:11px;text-align:center}
+.team-score .name{display:flex;align-items:center;justify-content:center;gap:8px}
+.team-score .name img.logo{height:34px;width:34px;object-fit:contain;background:#fff;border-radius:7px;padding:2px;flex:none}
+
+#offModal{z-index:120;align-items:center}
+.badge-off{font-size:.7rem;font-weight:600;padding:2px 8px;border-radius:999px;background:#2a4a73;color:#cfe1ff;vertical-align:middle;margin-left:6px}
+.rank-head{display:flex;justify-content:space-between;align-items:center;margin-top:14px}.rank-head h3{margin:0}
+
+.event-table th.sortable{cursor:pointer;user-select:none;white-space:nowrap}.event-table th.sortable::after{content:attr(data-arrow)}
 </style>
 </head>
 <body>
@@ -242,10 +255,10 @@ input[type=date]::-webkit-calendar-picker-indicator{margin-left:auto}
 <div id="extraBox" class="grid3 hidden"><div style="grid-column:1/-1"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="shootOn" style="width:auto" checked> Tiri da 7 metri se ancora in parità dopo i supplementari (5 tiri per squadra, poi a oltranza)</label></div><div><label for="durationX">Durata di ogni tempo supplementare (minuti)</label><input id="durationX" type="number" min="1" max="30" value="5"></div><div><label for="breakX">Intervallo tra i supplementari (minuti)</label><input id="breakX" type="number" min="0" max="10" value="1"></div></div></div>
 <p class="small">Nel referto i tempi degli eventi sono sempre quelli cumulati di gara (es. 42:15 = 12:15 del 2° tempo), qualunque sia la visualizzazione scelta.</p>
 <div class="grid2">
-<div class="setup-team"><h2>Squadra A</h2><label for="nameA">Nome squadra</label><input id="nameA" placeholder="Squadra di casa">
+<div class="setup-team"><h2>Squadra A</h2><label for="nameA">Nome squadra</label><input id="nameA" placeholder="Squadra di casa"><div class="logo-row" id="logoRowA"></div><input type="file" id="logoFileA" accept="image/*" class="hidden">
 <div class="import-bar"><button class="secondary" data-import="A">📷 Importa distinta (foto / PDF / testo)</button><button class="secondary" data-clear="A">Svuota</button></div>
 <div class="roster-list"><div id="playersA"></div><h3>Ufficiali di squadra</h3><div id="officialsA"></div><label for="addettoA">Addetto all'arbitro</label><input id="addettoA" placeholder="Nome addetto all'arbitro"></div></div>
-<div class="setup-team"><h2>Squadra B</h2><label for="nameB">Nome squadra</label><input id="nameB" placeholder="Squadra ospite">
+<div class="setup-team"><h2>Squadra B</h2><label for="nameB">Nome squadra</label><input id="nameB" placeholder="Squadra ospite"><div class="logo-row" id="logoRowB"></div><input type="file" id="logoFileB" accept="image/*" class="hidden">
 <div class="import-bar"><button class="secondary" data-import="B">📷 Importa distinta (foto / PDF / testo)</button><button class="secondary" data-clear="B">Svuota</button></div>
 <div class="roster-list"><div id="playersB"></div><h3>Ufficiali di squadra</h3><div id="officialsB"></div><label for="addettoB">Addetto all'arbitro</label><input id="addettoB" placeholder="Nome addetto all'arbitro"></div></div>
 </div>
@@ -291,7 +304,7 @@ input[type=date]::-webkit-calendar-picker-indicator{margin-left:auto}
 <div id="undoFinish"></div>
 <div id="archiveLive"></div>
 <label class="small" style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="checkbox" id="autoBackup" style="width:auto"> Scarica automaticamente il backup quando concludo e archivio una partita</label>
-<div class="actions left"><button class="secondary" id="backupExport">⬇ Esporta backup (JSON)</button><button class="secondary" id="backupShare">⤴ Condividi backup</button><button class="secondary" id="backupImportBtn">⬆ Importa backup</button><input type="file" id="backupImport" accept="application/json,.json" class="hidden"></div>
+<div class="actions left"><button class="secondary" id="backupExport">⬇ Esporta backup (JSON)</button><button class="secondary" id="backupShare">⤴ Condividi backup</button><button class="secondary" id="offBtn">📥 Importa referti ufficiali (PDF)</button><input type="file" id="offFile" accept="application/pdf,.pdf" multiple class="hidden"><button class="secondary" id="backupImportBtn">⬆ Importa backup</button><input type="file" id="backupImport" accept="application/json,.json" class="hidden"></div>
 <details class="panel-sub" style="margin:10px 0"><summary><b>Statistiche dall'archivio</b> <span class="small">(squadre e giocatori)</span></summary><div id="archStats"></div></details>
 <label for="archSearch">Cerca partita</label><input id="archSearch" type="search" placeholder="Squadra, giocatore, campionato, impianto, data…" autocomplete="off"><p class="small" id="archCount"></p>
 <div id="archiveList"></div></div></section>
@@ -300,6 +313,7 @@ input[type=date]::-webkit-calendar-picker-indicator{margin-left:auto}
 <div id="rosterModal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="rosterTitle"><div class="modal" style="max-width:980px;margin:auto"><div class="modal-head"><h2 id="rosterTitle">Modifica distinte</h2><button class="secondary" id="rosterCancel">✕ Chiudi</button></div><p class="small">Correggi nomi e numeri: le modifiche valgono anche per gli eventi già registrati. Chi ha eventi (●) non può essere eliminato, solo corretto. Le righe vuote servono per aggiungere giocatori o ufficiali.</p><div class="roster-grid" id="rosterBody"></div><div class="actions"><button class="primary" id="rosterSave">Salva modifiche</button></div></div></div>
 <div id="shootModal" class="hidden" role="dialog" aria-modal="true"><div class="modal" style="max-width:560px;margin:auto"><div class="modal-head"><h2>Tiri da 7 metri</h2><button class="secondary" id="shootClose">Chiudi</button></div><div id="shootBody"></div></div></div>
 <div id="undoModal" class="hidden" role="dialog" aria-modal="true"><div class="modal" style="max-width:480px;margin:auto"><div class="modal-head"><h2>Annullare l'ultimo evento?</h2></div><p id="undoLastMsg"></p><div class="actions"><button class="danger" id="undoLastYes">Sì, annulla evento</button><button class="secondary" id="undoLastNo">No, mantieni</button></div></div></div>
+<div id="offModal" class="hidden" role="dialog" aria-modal="true"><div class="modal" style="max-width:720px;margin:auto"><div class="modal-head"><h2>Importa referti ufficiali FIGH</h2></div><p class="small">Verranno importati come «solo statistiche»: risultato, reti, ammonizioni, esclusioni e squalifiche dei giocatori. Controlla gli avvisi prima di salvare.</p><div id="offBody"></div><div class="actions"><button class="primary" id="offSave" disabled>Salva</button><button class="secondary" id="offCancel">Chiudi</button></div></div></div>
 <div id="timeModal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="timeTitle"><div class="modal" style="max-width:480px;margin:auto"><div class="modal-head"><h2 id="timeTitle">Modifica tempo</h2></div><p id="timeMsg"></p><label for="timeVal">Tempo dell'evento (mm:ss)</label><input id="timeVal" type="text" inputmode="numeric" autocomplete="off" placeholder="mm:ss"><div id="timeStartRow" class="hidden"><label for="timeStart">Inizio dei 2' (mm:ss) – il rientro è 2' dopo</label><input id="timeStart" type="text" inputmode="numeric" autocomplete="off" placeholder="mm:ss"></div><div id="timeInfRow" class="hidden"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="timeInf" style="width:auto"> Comporta inferiorità numerica (2')</label><p class="small">Togli la spunta se il rosso è stato dato prima dell'incontro o durante l'intervallo.</p></div><p id="timeErr" class="small" style="color:var(--orange);min-height:1.2em"></p><div class="actions"><button class="primary" id="timeOk">Salva tempo</button><button class="secondary" id="timeCancel">Annulla</button></div></div></div>
 <div id="fixModal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="fixTitle"><div class="modal" style="max-width:520px;margin:auto"><div class="modal-head"><h2 id="fixTitle">Cambia giocatore</h2></div><p id="fixMsg"></p><select id="fixSel"></select><div class="actions" style="margin-top:12px"><button class="primary" id="fixOk">Cambia giocatore</button><button class="secondary" id="fixKeep">Chiudi</button></div></div></div>
 <div id="importModal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="impTitle">
@@ -409,7 +423,7 @@ function migrate(m){
 }
 const shootGoals=(m,t)=>{const sh=m&&m.shoot;if(!sh||!sh.first||!sh.kicks||!sh.kicks.length)return 0;const c=shootCalc(sh);return c.g[t];};
 const finalOf=(m,t)=>scoreOf(m,t)+shootGoals(m,t);
-const scoreOf=(m,t)=>m.events.filter(e=>e.team===t&&e.type==='Gol').length+(m.scoreAdj?.[t]||0);
+const scoreOf=(m,t)=>(m.statsOnly&&m.final)?m.final[t]:m.events.filter(e=>e.team===t&&e.type==='Gol').length+(m.scoreAdj?.[t]||0);
 
 /* ============ cronometro (basato su timestamp, non sui tick) ============ */
 const cfg=()=>match.config;
@@ -930,7 +944,7 @@ function updateMatchUI(){
   const has=!!match;
   $('matchEmpty').classList.toggle('hidden',has);$('matchBody').classList.toggle('hidden',!has);
   if(!has)return;
-  $('liveNameA').textContent=match.teams.A.name;$('liveNameB').textContent=match.teams.B.name;
+  setLiveName('A');setLiveName('B');
   INFO_FIELDS.forEach(([id,k])=>$(id).value=match.info?.[k]||'');$('liveNotes').value=match.notes||'';
   penSeen.clear();
   updateClock();renderEventActions();refresh();
@@ -1027,6 +1041,7 @@ function applyRoster(t,r,how){
 
 $('startMatch').onclick=()=>{
   const teams={A:readTeam('A'),B:readTeam('B')};
+  ['A','B'].forEach(t=>{if(setupLogo[t])teams[t].logo=setupLogo[t];rememberLogo(teams[t].name,setupLogo[t]);});
   if(!teams.A.players.length||!teams.B.players.length){toast('Inserisci almeno un giocatore per ciascuna squadra.',true);return;}
   const liveExists=(mode==='live'&&match)||store.get('handball_live');
   if(liveExists&&!confirm('Esiste una partita in corso: verrà sostituita dalla nuova. Continuare?'))return;
@@ -1058,12 +1073,14 @@ function setDraftNote(on){const n=$('draftNote');if(n)n.textContent=on?'💾 Boz
 function restoreDraft(){
   const d=store.get(DRAFT_KEY);if(!d||!d.fields)return false;
   draftFields().forEach(e=>{if(e.id in d.fields){if(e.type==='checkbox')e.checked=!!d.fields[e.id];else e.value=d.fields[e.id];}});
-  lastDraftJSON=JSON.stringify(draftSnapshot());setDraftNote(true);return true;
+  lastDraftJSON=JSON.stringify(draftSnapshot());setDraftNote(true);setTimeout(()=>{if(typeof autoLogo==='function'){autoLogo('A');autoLogo('B');}},0);return true;
 }
 function resetSetupForm(){
+  setupLogo={A:null,B:null};
   ['A','B'].forEach(clearTeamFields);
   ['nameA','nameB','championship','infoPlace','infoNumber','infoRef1','infoRef2','infoScorer','infoTimer'].forEach(id=>{const e=$(id);if(e)e.value='';});
   $('infoDate').value=todayISO();
+  if(typeof renderLogoRows==='function')renderLogoRows();
 }
 setInterval(saveDraft,1500);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)saveDraft();});
@@ -1082,7 +1099,7 @@ function renderArchive(){
   const vis=q?list.filter(m=>archHay(m).includes(q)):list;
   $('archCount').textContent=q?`${vis.length} di ${list.length} partite`:`${list.length} partite`;
   renderArchStats(list);
-  $('archiveList').innerHTML=vis.map(m=>{migrate(m);return `<div class="event-card" style="margin:10px 0"><h3>${esc(m.teams.A.name)} <span style="color:var(--lime)">${finalOf(m,'A')} – ${finalOf(m,'B')}</span> ${esc(m.teams.B.name)}</h3><p class="small">${new Date(m.date).toLocaleString('it-IT')}${m.championship?' • '+esc(m.championship):''} • ${m.events.length} eventi</p><div class="actions left"><button class="secondary" data-open="${m.id}">Apri / modifica referto</button><button class="primary" data-reopen="${m.id}">Riapri e continua</button><button class="secondary" data-csv="${m.id}">CSV</button><button class="secondary" data-pdf="${m.id}">PDF</button><button class="secondary" data-share="${m.id}">Condividi</button><button class="danger" data-del="${m.id}">Elimina</button></div></div>`;}).join('')||`<p class="small">${q?'Nessuna partita corrisponde alla ricerca.':'Nessuna partita archiviata.'}</p>`;
+  $('archiveList').innerHTML=vis.map(m=>{migrate(m);if(m.statsOnly)return `<div class="event-card" style="margin:10px 0"><h3>${esc(m.teams.A.name)} <span style="color:var(--lime)">${finalOf(m,'A')} – ${finalOf(m,'B')}</span> ${esc(m.teams.B.name)} <span class="badge-off">da referto ufficiale</span></h3><p class="small">${new Date(m.date).toLocaleDateString('it-IT')}${m.championship?' • '+esc(m.championship):''}${m.info&&m.info.number?' • gara n. '+esc(m.info.number):''} • solo statistiche</p><div class="actions left"><button class="danger" data-del="${m.id}">Elimina</button></div></div>`;return `<div class="event-card" style="margin:10px 0"><h3>${esc(m.teams.A.name)} <span style="color:var(--lime)">${finalOf(m,'A')} – ${finalOf(m,'B')}</span> ${esc(m.teams.B.name)}</h3><p class="small">${new Date(m.date).toLocaleString('it-IT')}${m.championship?' • '+esc(m.championship):''} • ${m.events.length} eventi</p><div class="actions left"><button class="secondary" data-open="${m.id}">Apri / modifica referto</button><button class="primary" data-reopen="${m.id}">Riapri e continua</button><button class="secondary" data-csv="${m.id}">CSV</button><button class="secondary" data-pdf="${m.id}">PDF</button><button class="secondary" data-share="${m.id}">Condividi</button><button class="danger" data-del="${m.id}">Elimina</button></div></div>`;}).join('')||`<p class="small">${q?'Nessuna partita corrisponde alla ricerca.':'Nessuna partita archiviata.'}</p>`;
 }
 $('archiveList').addEventListener('click',ev=>{
   const b=ev.target.closest('button');if(!b)return;
@@ -1132,7 +1149,7 @@ $('finishMatch').onclick=()=>{
 function download(name,content,type){const blob=new Blob([content],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);}
 function doBackupExport(auto){
   const live=(mode==='live'&&match)?{v:2,match,clock:{period:clock.period,phase:clock.phase,elapsedMs:elapsedMs()}}:store.get('handball_live');
-  download(`handball-backup-${todayISO()}.json`,JSON.stringify({app:'handball-scorecard',version:2,exported:new Date().toISOString(),live:live||null,archive:archives()},null,1),'application/json');
+  download(`handball-backup-${todayISO()}.json`,JSON.stringify({app:'handball-scorecard',version:2,exported:new Date().toISOString(),live:live||null,archive:archives(),penalties:penalties()},null,1),'application/json');
   const ids=archives().map(m=>m.id);
   try{localStorage.setItem('handball_last_backup',JSON.stringify({t:Date.now(),ids}));localStorage.removeItem('handball_backup_snooze');}catch{}
   renderBackupBanner();
@@ -1165,6 +1182,7 @@ $('backupImport').onchange=async e=>{
     const d=JSON.parse(await f.text());if(d.app!=='handball-scorecard'||!Array.isArray(d.archive))throw new Error('formato');
     const have=new Set(archives().map(m=>m.id)),add=d.archive.filter(m=>m&&m.id&&m.teams&&!have.has(m.id)).map(migrate);
     if(add.length)store.set('handball_archive',[...add,...archives()].sort((a,b)=>String(b.date).localeCompare(String(a.date))));
+    if(Array.isArray(d.penalties)&&d.penalties.length){const have=new Set(penalties().map(e=>e.id));const np=d.penalties.filter(e=>e&&e.id&&!have.has(e.id));if(np.length)store.set(PEN_KEY,[...penalties(),...np]);}
     let msg=`Backup importato: ${add.length} partite aggiunte, ${d.archive.length-add.length} già presenti.`;
     if(d.live&&d.live.match&&!store.get('handball_live')&&mode!=='live'){store.set('handball_live',d.live);msg+=' Ripristinata anche la partita in corso.';}
     renderArchive();toast(msg);
@@ -1263,7 +1281,7 @@ function buildPDF(m){
   const inf=m.info||{};
   const dt=inf.date?new Date(inf.date+'T12:00:00').toLocaleDateString('it-IT'):new Date(m.date).toLocaleDateString('it-IT');
   const shootNote=shootText(m);
-  const head=`<div class="meta"><div><b>Data</b> ${cell(dt)}</div><div><b>Impianto</b> ${cell(inf.place)}</div><div><b>Gara n°</b> ${cell(inf.number)}</div><div><b>Stagione</b> ${cell(m.season)}</div></div><div class="final">${cell(m.teams.A.name)} <b>${finalOf(m,'A')} – ${finalOf(m,'B')}</b> ${cell(m.teams.B.name)}${shootNote}</div>`;
+  const head=`<div class="meta"><div><b>Data</b> ${cell(dt)}</div><div><b>Impianto</b> ${cell(inf.place)}</div><div><b>Gara n°</b> ${cell(inf.number)}</div><div><b>Stagione</b> ${cell(m.season)}</div></div><div class="final">${pdfLogo(m,'A')}${cell(m.teams.A.name)} <b>${finalOf(m,'A')} – ${finalOf(m,'B')}</b> ${cell(m.teams.B.name)}${pdfLogo(m,'B')}${shootNote}</div>`;
   const sig=`<section class="sig"><div><span>Arbitro 1</span><i>${cell(inf.ref1)}</i></div><div><span>Arbitro 2</span><i>${cell(inf.ref2)}</i></div><div><span>Segnapunti</span><i>${cell(inf.scorer)}</i></div><div><span>Cronometrista</span><i>${cell(inf.timer)}</i></div></section>${m.notes?`<section class="notes"><h3>Note / rapporto</h3><p>${cell(m.notes).replace(/\n/g,'<br>')}</p></section>`:''}`;
   return `<html lang="it"><head><meta charset="utf-8"><title>${esc(pdfFileName(m))}</title><style>
  @page{size:A4 portrait;margin:8mm}*{box-sizing:border-box}body{font:8px Arial,sans-serif;color:#173b67;margin:0}
@@ -1298,7 +1316,7 @@ else updateMatchUI();
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist();}catch{}
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
 $('reopenBtn').onclick=()=>{if(mode!=='review')return;const id=reviewId;match=null;mode='idle';reviewId=null;if(loadLiveFromStorage()){}reopenArchive(id);};
-const APP_VERSION='v38';
+const APP_VERSION='v43';
 $('appVer').textContent=APP_VERSION;
 
 /* blocca / sblocca il tabellone in alto (scelta ricordata) */
@@ -1445,7 +1463,7 @@ function shareArchived(id){
 }
 $('backupShare').onclick=()=>{
   const live=(mode==='live'&&match)?{v:2,match,clock:{period:clock.period,phase:clock.phase,elapsedMs:elapsedMs()}}:store.get('handball_live');
-  shareFile(`handball-backup-${todayISO()}.json`,JSON.stringify({app:'handball-scorecard',version:2,exported:new Date().toISOString(),live:live||null,archive:archives()},null,1),'application/json','Backup HandballScorecard');
+  shareFile(`handball-backup-${todayISO()}.json`,JSON.stringify({app:'handball-scorecard',version:2,exported:new Date().toISOString(),live:live||null,archive:archives(),penalties:penalties()},null,1),'application/json','Backup HandballScorecard');
   try{localStorage.setItem('handball_last_backup',JSON.stringify({t:Date.now(),ids:archives().map(m=>m.id)}));localStorage.removeItem('handball_backup_snooze');}catch{}
   renderBackupBanner();
 };
@@ -1468,42 +1486,161 @@ function archTeamStats(list){
   });
   return Object.values(T).sort((x,y)=>(y.v*2+y.n)-(x.v*2+x.n)||(y.gf-y.gs)-(x.gf-x.gs)||x.name.localeCompare(y.name,'it'));
 }
-function archPlayerStats(list,teamKey){
+function playerRows(list){
   const P={};
   list.forEach(m=>{
     migrate(m);
     ['A','B'].forEach(t=>{
-      if(String(m.teams[t].name||'').trim().toLocaleLowerCase('it')!==teamKey)return;
+      const tn=String(m.teams[t].name||'').trim();if(!tn)return;
       (m.teams[t].players||[]).forEach(pl=>{
-        if(!pl.name)return;const k=pl.name.trim().toLocaleLowerCase('it');
-        const r=P[k]||(P[k]={name:pl.name,num:pl.number,p:0,g:0,g7:0,y:0,x:0,r:0,b:0});
-        r.p++;r.num=pl.number||r.num;
-        m.events.filter(e=>e.team===t&&e.pid===pl.id&&e.personType==='Giocatore').forEach(e=>{
-          if(e.type==='Gol'){r.g++;if(e.sevenM)r.g7++;}else if(e.type==='Cartellino giallo')r.y++;else if(isExclusion(e))r.x++;else if(e.type==='Cartellino rosso')r.r++;else if(e.type==='Cartellino blu')r.b++;
+        if(!pl.name)return;const k=tn.toLocaleLowerCase('it')+'|'+pl.name.trim().toLocaleLowerCase('it');
+        const r=P[k]||(P[k]={team:tn,tk:tn.toLocaleLowerCase('it'),name:pl.name,p:0,g:0,y:0,x:0,r:0,b:0});
+        r.p++;
+        if(m.statsOnly&&pl.st){r.g+=pl.st.g||0;r.y+=(pl.st.y||[]).length;r.x+=(pl.st.x||[]).length;r.r+=(pl.st.r||[]).length;r.b+=(pl.st.b||[]).length;}
+        else m.events.filter(e=>e.team===t&&e.pid===pl.id&&e.personType==='Giocatore').forEach(e=>{
+          if(e.type==='Gol')r.g++;else if(e.type==='Cartellino giallo')r.y++;else if(isExclusion(e))r.x++;else if(e.type==='Cartellino rosso')r.r++;else if(e.type==='Cartellino blu')r.b++;
         });
       });
     });
   });
-  return Object.values(P).sort((x,y)=>y.g-x.g||x.name.localeCompare(y.name,'it'));
+  return Object.values(P);
+}
+function archPlayerStats(list,teamKey){return playerRows(list).filter(r=>r.tk===teamKey).sort((x,y)=>y.g-x.g||x.name.localeCompare(y.name,'it'));}
+
+/* ---- penalità, filtri, classifiche ---- */
+const PEN_KEY='handball_penalties',ARCHF={c:'',s:''};
+const penalties=()=>{const a=store.get(PEN_KEY,[]);return Array.isArray(a)?a:[];};
+const ptsWin=()=>{try{return localStorage.getItem('handball_ptswin')==='3'?3:2;}catch{return 2;}};
+function rankPos(rows,key){let pos=0,prev=null;return rows.map((r,i)=>{if(prev===null||key(r)!==prev){pos=i+1;prev=key(r);}return pos;});}
+function teamRankHTML(sub){
+  const pens=penalties().filter(e=>(!ARCHF.c||!e.champ||e.champ===ARCHF.c)&&(!ARCHF.s||!e.season||e.season===ARCHF.s)),W=ptsWin();
+  const rows=archTeamStats(sub).map(r=>{const pen=pens.filter(e=>e.tk===r.name.toLocaleLowerCase('it')).reduce((a,e)=>a+e.pts,0);return {...r,pen,pt:r.v*W+r.n-pen};});
+  rows.sort((a,b)=>b.pt-a.pt||(b.gf-b.gs)-(a.gf-a.gs)||b.gf-a.gf||a.name.localeCompare(b.name,'it'));
+  const pos=rankPos(rows,r=>r.pt+'|'+(r.gf-r.gs)+'|'+r.gf);
+  return `<table class="event-table"><thead><tr><th>#</th><th>Squadra</th><th>Pt</th><th>G</th><th>V</th><th>N</th><th>P</th><th>GF</th><th>GS</th><th>Diff.</th><th>Pen.</th></tr></thead><tbody>`+
+    rows.map((r,i)=>`<tr><td>${pos[i]}</td><td>${esc(r.name)}</td><td><b>${r.pt}</b></td><td>${r.p}</td><td>${r.v}</td><td>${r.n}</td><td>${r.s}</td><td>${r.gf}</td><td>${r.gs}</td><td>${r.gf-r.gs>0?'+':''}${r.gf-r.gs}</td><td>${r.pen?'−'+r.pen:''}</td></tr>`).join('')+`</tbody></table><p class="small">Punti: vittoria ${W}, pareggio 1, sconfitta 0, meno le penalità.</p>`;
+}
+function scorersHTML(sub){
+  const rows=playerRows(sub).filter(r=>r.g>0).sort((a,b)=>b.g-a.g||a.p-b.p||a.name.localeCompare(b.name,'it'));
+  if(!rows.length)return '<p class="small">Nessun gol nei dati.</p>';
+  const pos=rankPos(rows,r=>r.g);
+  return `<table class="event-table"><thead><tr><th>#</th><th>Giocatore</th><th>Squadra</th><th>Partite</th><th>Gol</th><th>Media</th></tr></thead><tbody>`+rows.map((r,i)=>`<tr><td>${pos[i]}</td><td>${esc(r.name)}</td><td>${esc(r.team)}</td><td>${r.p}</td><td><b>${r.g}</b></td><td>${(r.g/r.p).toFixed(1)}</td></tr>`).join('')+'</tbody></table>';
+}
+const SANC={'':'Tutte le sanzioni',y:'Cartellini gialli',x:"Esclusioni 2'",r:'Cartellini rossi (squalifiche)',b:'Cartellini blu'};
+function sancHTML(sub,type){
+  const val=r=>type?r[type]:r.y+r.x+r.r+r.b;
+  const rows=playerRows(sub).filter(r=>val(r)>0).sort((a,b)=>val(b)-val(a)||a.name.localeCompare(b.name,'it'));
+  if(!rows.length)return '<p class="small">Nessuna sanzione nei dati.</p>';
+  const pos=rankPos(rows,val);
+  return `<table class="event-table"><thead><tr><th>#</th><th>Giocatore</th><th>Squadra</th><th>${type?esc(SANC[type]):'Totale'}</th>${type?'':'<th>Gialli</th><th>2\'</th><th>Rossi</th><th>Blu</th>'}</tr></thead><tbody>`+rows.map((r,i)=>`<tr><td>${pos[i]}</td><td>${esc(r.name)}</td><td>${esc(r.team)}</td><td><b>${val(r)}</b></td>${type?'':`<td>${r.y}</td><td>${r.x}</td><td>${r.r}</td><td>${r.b}</td>`}</tr>`).join('')+'</tbody></table>';
+}
+function printTable(title,html){
+  const w=window.open('','_blank');if(!w){toast('Consenti i popup per creare il PDF.',true);return;}
+  const sub=[ARCHF.c||'Tutti i campionati',ARCHF.s||'Tutte le stagioni'].join(' • ');
+  w.document.write(`<html lang="it"><head><meta charset="utf-8"><title>${esc(title)}</title><style>@page{size:A4 portrait;margin:12mm}body{font:12px Arial,sans-serif;color:#173b67;margin:0}h1{font-size:20px;margin:6px 0 2px}p.s{margin:0 0 10px;color:#55718f}table{border-collapse:collapse;width:100%}th,td{border:1px solid #9fb3c8;padding:4px 6px;text-align:left}th{background:#dfe8f2}tr:nth-child(even) td{background:#f5f8fb}.small{font-size:10px;color:#55718f}@media print{.bar{display:none!important}body{print-color-adjust:exact;-webkit-print-color-adjust:exact}}.bar{position:sticky;top:0;display:flex;gap:10px;padding:10px;margin:0 0 10px;background:#0b1f33}.bar button{font:600 16px Arial;min-height:44px;padding:0 16px;border-radius:10px;border:0}.bar .p{background:#c6f26b}</style></head><body><div class="bar"><button onclick="back()">← Torna all'app</button><button class="p" onclick="window.print()">Stampa / PDF</button></div><h1>${esc(title)}</h1><p class="s">${esc(sub)} • generata il ${new Date().toLocaleDateString('it-IT')}</p>${html}<script>function back(){window.close();setTimeout(function(){if(history.length>1)history.back();else location.href=location.origin+location.pathname.replace(/[^/]*$/,'')},250)}window.onload=()=>setTimeout(()=>window.print(),300)<\/script></body></html>`);
+  w.document.close();
+}
+let sancType='';
+const SORTS={};
+function makeSortable(wrap,key){
+  const t=wrap&&wrap.querySelector('table');if(!t||!t.tBodies[0])return;
+  const tb=t.tBodies[0],orig=[...tb.rows],ths=[...t.tHead.rows[0].cells];
+  const num=v=>{const n=parseFloat(String(v).replace('−','-').replace(',','.').replace('+',''));return isNaN(n)?null:n;};
+  const apply=()=>{
+    const st=SORTS[key];
+    ths.forEach((th,i)=>{th.classList.add('sortable');th.dataset.arrow=st&&st.c===i?(st.d>0?' ▲':' ▼'):'';});
+    const rows=orig.slice();
+    if(st){rows.sort((a,b)=>{const x=a.cells[st.c].textContent.trim(),y=b.cells[st.c].textContent.trim(),nx=num(x),ny=num(y);let r=(nx!==null&&ny!==null)?nx-ny:x.localeCompare(y,'it');return r*st.d||orig.indexOf(a)-orig.indexOf(b);});}
+    rows.forEach(r=>tb.appendChild(r));
+  };
+  ths.forEach((th,i)=>{th.onclick=()=>{const st=SORTS[key];if(!st||st.c!==i)SORTS[key]={c:i,d:1};else if(st.d===1)SORTS[key]={c:i,d:-1};else SORTS[key]=null;apply();};});
+  apply();
 }
 function renderArchStats(list){
   const box=$('archStats');if(!box)return;
-  const teams=archTeamStats(list);
-  if(!teams.length){box.innerHTML='<p class="small">Nessun dato: archivia almeno una partita.</p>';return;}
-  const sel=$('stTeamSel'),cur=sel?sel.value:'';
-  let h=`<div class="table-wrap"><table class="event-table"><thead><tr><th>Squadra</th><th>G</th><th>V</th><th>N</th><th>P</th><th>GF</th><th>GS</th><th>Diff.</th><th>Media GF</th></tr></thead><tbody>`+
-    teams.map(r=>`<tr><td>${esc(r.name)}</td><td>${r.p}</td><td>${r.v}</td><td>${r.n}</td><td>${r.s}</td><td>${r.gf}</td><td>${r.gs}</td><td>${r.gf-r.gs>0?'+':''}${r.gf-r.gs}</td><td>${(r.gf/r.p).toFixed(1)}</td></tr>`).join('')+`</tbody></table></div>
-    <p class="small">Vittorie e sconfitte tengono conto del risultato finale (rigori compresi). G = partite, V/N/P = vinte/pari/perse, GF/GS = gol fatti/subiti.</p>
-    <label for="stTeamSel">Statistiche giocatori della squadra</label><select id="stTeamSel"><option value="">— Seleziona squadra —</option>${teams.map(r=>`<option value="${esc(r.name.toLocaleLowerCase('it'))}"${r.name.toLocaleLowerCase('it')===cur?' selected':''}>${esc(r.name)}</option>`).join('')}</select><div id="stPlayers"></div>`;
-  box.innerHTML=h;
+  if(!list.length){box.innerHTML='<p class="small">Nessun dato: archivia almeno una partita o importa dei referti ufficiali.</p>';return;}
+  const uniq=f=>[...new Set(list.map(m=>(m[f]||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'it'));
+  const champs=uniq('championship'),seasons=uniq('season');
+  if(ARCHF.c&&!champs.includes(ARCHF.c))ARCHF.c='';if(ARCHF.s&&!seasons.includes(ARCHF.s))ARCHF.s='';
+  const sub=list.filter(m=>(!ARCHF.c||(m.championship||'').trim()===ARCHF.c)&&(!ARCHF.s||(m.season||'').trim()===ARCHF.s));
+  const teams=archTeamStats(sub),sel=$('stTeamSel'),cur=sel?sel.value:'';
+  const opt=(arr,v)=>arr.map(x=>`<option${x===v?' selected':''}>${esc(x)}</option>`).join('');
+  const pens=penalties();
+  box.innerHTML=`<div class="grid3"><div><label for="fChamp">Campionato</label><select id="fChamp"><option value="">Tutti</option>${opt(champs,ARCHF.c)}</select></div><div><label for="fSeason">Stagione</label><select id="fSeason"><option value="">Tutte</option>${opt(seasons,ARCHF.s)}</select></div><div><label for="ptsWin">Punti per la vittoria</label><select id="ptsWin"><option value="2"${ptsWin()===2?' selected':''}>2 punti</option><option value="3"${ptsWin()===3?' selected':''}>3 punti</option></select></div></div>
+  <p class="small">${sub.length} partite considerate.</p>
+  <div class="rank-head"><h3>Classifica squadre</h3><button class="secondary mini" data-prt="teams">PDF / Stampa</button></div><div class="table-wrap">${teamRankHTML(sub)}</div>
+  <details class="panel-sub"><summary><b>Penalità in classifica</b> <span class="small">(${pens.length})</span></summary>
+   <div class="grid3"><div><label for="penTeam">Squadra</label><select id="penTeam">${teams.map(r=>`<option value="${esc(r.name.toLocaleLowerCase('it'))}">${esc(r.name)}</option>`).join('')}</select></div><div><label for="penPts">Punti di penalità</label><input id="penPts" type="number" min="1" max="50" value="1"></div><div><label for="penNote">Nota</label><input id="penNote" placeholder="Es. comunicato n. 12"></div></div>
+   <div class="actions left"><button class="secondary" id="penAdd">Aggiungi penalità</button></div>
+   ${pens.map(e=>`<div class="small" style="margin:4px 0">−${e.pts} · ${esc(e.name)}${e.champ?' · '+esc(e.champ):''}${e.season?' · '+esc(e.season):''}${e.note?' · '+esc(e.note):''} <button class="mini danger" data-pendel="${e.id}">Elimina</button></div>`).join('')||'<p class="small">Nessuna penalità registrata. Quella aggiunta vale per il campionato e la stagione selezionati qui sopra (o per tutti se non selezioni nulla).</p>'}
+  </details>
+  <div class="rank-head"><h3>Classifica marcatori</h3><button class="secondary mini" data-prt="scorers">PDF / Stampa</button></div><div class="table-wrap">${scorersHTML(sub)}</div>
+  <div class="rank-head"><h3>Classifica sanzioni</h3><button class="secondary mini" data-prt="sanc">PDF / Stampa</button></div>
+  <label for="sancType">Tipo di sanzione</label><select id="sancType">${Object.keys(SANC).map(k=>`<option value="${k}"${k===sancType?' selected':''}>${SANC[k]}</option>`).join('')}</select><div class="table-wrap">${sancHTML(sub,sancType)}</div>
+  <h3>Statistiche giocatori per squadra</h3><label for="stTeamSel">Squadra</label><select id="stTeamSel"><option value="">— Seleziona squadra —</option>${teams.map(r=>`<option value="${esc(r.name.toLocaleLowerCase('it'))}"${r.name.toLocaleLowerCase('it')===cur?' selected':''}>${esc(r.name)}</option>`).join('')}</select><div id="stPlayers"></div>`;
+  const re=()=>renderArchStats(list);
+  [...box.querySelectorAll('.table-wrap')].slice(0,3).forEach((w,i)=>makeSortable(w,['teams','scorers','sanc'][i]));
+  $('fChamp').onchange=e=>{ARCHF.c=e.target.value;re();};$('fSeason').onchange=e=>{ARCHF.s=e.target.value;re();};
+  $('ptsWin').onchange=e=>{try{localStorage.setItem('handball_ptswin',e.target.value);}catch{}re();};
+  $('sancType').onchange=e=>{sancType=e.target.value;SORTS.sanc=null;re();};
+  $('penAdd').onclick=()=>{const tk=$('penTeam').value;if(!tk)return;const pts=Math.max(1,Math.min(50,Number($('penPts').value)||1));const t=teams.find(r=>r.name.toLocaleLowerCase('it')===tk);
+    const a=penalties();a.push({id:uid(),tk,name:t?t.name:tk,pts,note:$('penNote').value.trim(),champ:ARCHF.c,season:ARCHF.s});store.set(PEN_KEY,a);re();};
+  box.querySelectorAll('[data-pendel]').forEach(b=>b.onclick=()=>{if(confirm('Eliminare questa penalità?')){store.set(PEN_KEY,penalties().filter(e=>e.id!==b.dataset.pendel));re();}});
+  box.querySelectorAll('[data-prt]').forEach(b=>b.onclick=()=>{const k=b.dataset.prt;
+    const W=box.querySelectorAll('.table-wrap'),idx={teams:0,scorers:1,sanc:2}[k],h=W[idx]?W[idx].innerHTML:'';
+    printTable(k==='teams'?'Classifica squadre':k==='scorers'?'Classifica marcatori':'Classifica sanzioni – '+SANC[sancType],h);});
   const draw=()=>{
     const k=$('stTeamSel').value,out=$('stPlayers');if(!k){out.innerHTML='';return;}
-    const ps=archPlayerStats(list,k);
-    out.innerHTML=`<div class="table-wrap"><table class="event-table"><thead><tr><th>N°</th><th>Giocatore</th><th>Partite</th><th>Gol</th><th>di cui 7m</th><th>Gialli</th><th>2'</th><th>Rossi</th><th>Blu</th></tr></thead><tbody>`+
-      ps.map(r=>`<tr><td>${esc(r.num)}</td><td>${esc(r.name)}</td><td>${r.p}</td><td>${r.g}</td><td>${r.g7}</td><td>${r.y}</td><td>${r.x}</td><td>${r.r}</td><td>${r.b}</td></tr>`).join('')+`</tbody></table></div>`;
+    const ps=archPlayerStats(sub,k);
+    out.innerHTML=`<div class="table-wrap"><table class="event-table"><thead><tr><th>Giocatore</th><th>Partite</th><th>Gol</th><th>Gialli</th><th>2'</th><th>Rossi</th><th>Blu</th></tr></thead><tbody>`+ps.map(r=>`<tr><td>${esc(r.name)}</td><td>${r.p}</td><td>${r.g}</td><td>${r.y}</td><td>${r.x}</td><td>${r.r}</td><td>${r.b}</td></tr>`).join('')+`</tbody></table></div>`;
+    makeSortable(out.querySelector('.table-wrap'),'players');
   };
   $('stTeamSel').onchange=draw;draw();
 }
+
+/* ============ loghi delle squadre ============ */
+let setupLogo={A:null,B:null};
+const LOGO_KEY='handball_logos';
+const lkey=n=>String(n||'').trim().toLocaleLowerCase('it');
+const logoMem=()=>{const o=store.get(LOGO_KEY,{});return o&&typeof o==='object'&&!Array.isArray(o)?o:{};};
+function rememberLogo(name,data){const k=lkey(name);if(!k)return;const o=logoMem();if(data)o[k]=data;else delete o[k];store.set(LOGO_KEY,o);}
+function logoFile(file,cb){
+  const fr=new FileReader();
+  fr.onload=()=>{const img=new Image();
+    img.onload=()=>{
+      const w0=img.naturalWidth||128,h0=img.naturalHeight||128,sc=Math.min(1,128/Math.max(w0,h0)),w=Math.max(1,Math.round(w0*sc)),h=Math.max(1,Math.round(h0*sc));
+      const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(img,0,0,w,h);
+      try{cb(c.toDataURL('image/png'));}catch{toast('Immagine non utilizzabile come logo.',true);}
+    };
+    img.onerror=()=>toast('Formato immagine non riconosciuto da questo browser.',true);
+    img.src=fr.result;};
+  fr.onerror=()=>toast('Impossibile leggere il file.',true);
+  fr.readAsDataURL(file);
+}
+function renderLogoRows(){
+  ['A','B'].forEach(t=>{
+    const box=$('logoRow'+t);if(!box)return;const d=setupLogo[t];
+    box.innerHTML=(d?`<img class="logo-thumb" src="${d}" alt="Logo squadra ${t}">`:`<div class="logo-empty">nessun logo</div>`)+
+      `<button type="button" class="secondary mini" data-logopick="${t}">${d?'Cambia logo':'＋ Aggiungi logo'}</button>`+
+      (d?`<button type="button" class="secondary mini" data-logoclear="${t}">Rimuovi</button><span class="small">Ricordato per questa squadra</span>`:'<span class="small">Da Foto o File</span>');
+  });
+}
+function autoLogo(t){const inp=$('name'+t);if(!inp)return;const m=logoMem()[lkey(inp.value)];if(m&&!setupLogo[t]){setupLogo[t]=m;renderLogoRows();}}
+['A','B'].forEach(t=>{
+  $('name'+t).addEventListener('change',()=>autoLogo(t));$('name'+t).addEventListener('blur',()=>autoLogo(t));
+  $('logoFile'+t).onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;logoFile(f,d=>{setupLogo[t]=d;rememberLogo($('name'+t).value,d);renderLogoRows();toast('Logo caricato.',false,2500);});};
+});
+document.addEventListener('click',ev=>{
+  const a=ev.target.closest('[data-logopick]'),b=ev.target.closest('[data-logoclear]');
+  if(a)$('logoFile'+a.dataset.logopick).click();
+  else if(b){const t=b.dataset.logoclear;rememberLogo($('name'+t).value,null);setupLogo[t]=null;renderLogoRows();}
+});
+renderLogoRows();
+function setLiveName(t){
+  const el=$('liveName'+t),tm=match.teams[t],nm=tm.name||'';
+  el.innerHTML=(tm.logo?`<img class="logo" src="${tm.logo}" alt="">`:'')+`<span>${esc(nm)}</span>`;
+}
+function pdfLogo(m,t){const l=m.teams[t].logo;return l?`<img src="${l}" alt="" style="height:16px;width:16px;object-fit:contain;vertical-align:middle;margin:0 4px">`:'';}
 
 /* ==========================================================================
    Importazione distinta da foto / PDF / testo
@@ -2180,6 +2317,136 @@ $('impApply').onclick=()=>{
   const skipped=rep.skippedP+rep.skippedO;
   closeImport();
   toast(`Distinta applicata alla squadra ${IMP.team}: ${rep.players} giocatori, ${rep.officials} ufficiali.`+(skipped?` ${skipped} righe non inserite per mancanza di spazio.`:'')+' Controlla i campi.',!!skipped,6500);
+};
+
+
+/* ============ importazione referti ufficiali FIGH (PDF digitale) ============ */
+/* Legge il testo con le posizioni (pdf.js) e ricostruisce: gara, squadre, giocatori (reti, ammonizioni, 2', squalifiche, sanzioni),
+   risultati, parziali, 7m, timeout, arbitri. Solo statistiche: nessuna cronologia dei gol. */
+function parseFighItems(raw){
+  const it=raw.map(i=>({s:String(i.s).trim(),x:i.x,y:i.y,w:i.w||0})).filter(i=>i.s);
+  const R={warn:[],teams:{},sum:{}};
+  const find=re=>it.find(i=>re.test(i.s));
+  let m;
+  const st=find(/^Stagione:/i);R.season=st?st.s.replace(/^Stagione:\s*/i,''):'';
+  const top=it.filter(i=>i.y>760&&!/^Stagione:|^Gara n|^Impianto:/i.test(i.s)).sort((a,b)=>b.y-a.y)[0];R.championship=top?top.s:'';
+  const g=find(/^Gara n/i);
+  if(g&&(m=/^Gara n\.?\s*(\S+)\s*-\s*(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+ore\s+(\d{1,2}):(\d{2}))?(?:\s*-\s*Località:\s*(.*))?$/i.exec(g.s))){
+    R.number=m[1];R.iso=`${m[4]}-${m[3].padStart(2,'0')}-${m[2].padStart(2,'0')}`;R.time=m[5]?`${m[5].padStart(2,'0')}:${m[6]}`:'';R.town=(m[7]||'').trim();
+  }else R.warn.push('Numero gara o data non riconosciuti.');
+  const im=find(/^Impianto:/i);R.place=im?im.s.replace(/^Impianto:\s*/i,''):R.town||'';
+  /* squadre */
+  const heads=it.filter(i=>(i.s==='A'||i.s==='B')&&i.x<80).map(h=>({h,nm:it.find(j=>j!==h&&Math.abs(j.y-h.y)<3&&j.x>=90&&j.x<400)})).filter(o=>o.nm).sort((a,b)=>b.h.y-a.h.y);
+  if(heads.length<2){R.warn.push('Riquadri delle squadre non trovati: il file non sembra un referto FIGH.');return R;}
+  const num=s=>{const n=parseInt(s,10);return isNaN(n)?null:n;};
+  heads.slice(0,2).forEach((o,bi)=>{
+    const t=o.h.s,top=o.h.y,bottom=heads[bi+1]?heads[bi+1].h.y:0;
+    const colHead=it.filter(i=>i.y<top-3&&i.y>top-30&&/^(Reti|Amm|2'|Sq\.|San Sq\.)$/.test(i.s)).sort((a,b)=>a.x-b.x);
+    const keys=['g','y','x1','x2','x3','r','b'];
+    if(colHead.length<7){R.warn.push(`Squadra ${t}: intestazioni delle colonne non trovate.`);}
+    const hy=colHead.length?colHead[0].y:top-17;
+    const cols=colHead.map((c,i)=>({k:keys[i],x:c.x}));
+    const colOf=x=>cols.reduce((best,c)=>Math.abs(c.x-x)<Math.abs(best.x-x)?c:best,cols[0]);
+    const body=it.filter(i=>i.y<hy-3&&i.y>bottom&&i.x<500).sort((a,b)=>b.y-a.y||a.x-b.x);
+    const rows=[];body.forEach(i=>{const r=rows.find(r=>Math.abs(r.y-i.y)<3);if(r)r.items.push(i);else rows.push({y:i.y,items:[i]});});
+    const players=[],officials=[];
+    rows.forEach(r=>{
+      const n=r.items.find(i=>i.x<85),nm=r.items.find(i=>i.x>=90&&i.x<230);if(!n||!nm)return;
+      if(/^\d+$/.test(n.s)){
+        const p={number:n.s,name:nm.s,g:0,y:[],x:[],r:[],b:[]};
+        r.items.filter(i=>i.x>=230).forEach(i=>{const c=colOf(i.x).k;if(c==='g')p.g=num(i.s)||0;else if(c==='y')p.y.push(i.s);else if(c[0]==='x')p.x.push(i.s);else if(c==='r')p.r.push(i.s);else if(c==='b')p.b.push(i.s);});
+        players.push(p);
+      }else if(/^UFF\.?\s*([A-E])/i.test(n.s)){officials.push({role:'Uff. '+/^UFF\.?\s*([A-E])/i.exec(n.s)[1].toUpperCase(),name:nm.s});}
+    });
+    R.teams[t]={name:o.nm.s,players,officials};
+  });
+  /* colonna riepilogo */
+  const sm=it.filter(i=>i.x>=500&&i.s!=='A'&&i.s!=='B'&&i.y<730);
+  const LAB=['Risultato','1° Tempo','2° Tempo','1° Extra','2° Extra','7m.','7m. tiri/reti','1° Time-out','2° Time-out','3° Time-out','Arbitro 1','Arbitro 2','Commissario 1','Commissario 2'];
+  const labs=sm.filter(i=>LAB.includes(i.s)).sort((a,b)=>b.y-a.y);
+  labs.forEach((l,i)=>{
+    const lo=labs[i+1]?labs[i+1].y:0;
+    const vals=sm.filter(v=>!LAB.includes(v.s)&&v.y<l.y-2&&v.y>lo+2);
+    R.sum[l.s]=vals;
+  });
+  const pair=k=>{const v=R.sum[k]||[];const out={A:null,B:null};v.forEach(i=>{const side=(i.x+i.w/2)<529?'A':'B';out[side]=i.s;});return out;};
+  const pn=k=>{const p=pair(k);return {A:p.A==null?null:num(p.A),B:p.B==null?null:num(p.B)};};
+  R.final=pn('Risultato');R.half1=pn('1° Tempo');R.reg=pn('2° Tempo');R.extra1=pn('1° Extra');R.extra2=pn('2° Extra');R.pen=pn('7m.');
+  const sh=pair('7m. tiri/reti');R.shots={};['A','B'].forEach(t=>{const mm=/^(\d+)\/(\d+)$/.exec(sh[t]||'');R.shots[t]=mm?{n:+mm[1],g:+mm[2]}:null;});
+  R.timeouts={A:[],B:[]};['1° Time-out','2° Time-out','3° Time-out'].forEach(k=>{(R.sum[k]||[]).forEach(i=>{const parts=i.s.split(/\s+/).filter(Boolean);
+    if(parts.length>=2){R.timeouts.A.push(parts[0]);R.timeouts.B.push(parts[1]);}else if(parts.length===1){R.timeouts[(i.x+i.w/2)<529?'A':'B'].push(parts[0]);}});});
+  const one=k=>{const v=R.sum[k]||[];return v.length?v[0].s:'';};
+  R.ref1=one('Arbitro 1');R.ref2=one('Arbitro 2');
+  /* controlli */
+  if(R.final.A==null||R.final.B==null)R.warn.push('Risultato finale non trovato.');
+  ['A','B'].forEach(t=>{
+    const tm=R.teams[t];if(!tm)return;
+    if(!tm.players.length)R.warn.push(`Squadra ${t}: nessun giocatore letto.`);
+    const sum=tm.players.reduce((a,p)=>a+p.g,0);tm.goalSum=sum;
+    if(R.final[t]!=null&&sum!==R.final[t]){
+      if(R.pen&&R.pen[t]!=null&&R.pen[t]!==R.final[t]){}
+      R.warn.push(`${tm.name}: somma delle reti dei giocatori ${sum} ≠ risultato ${R.final[t]}.`);
+    }
+  });
+  return R;
+}
+
+/* ---- interfaccia: importa referti ufficiali (PDF) ---- */
+let offList=[];
+async function readFighPdf(file){
+  await loadScript(LIBS.pdfjs);pdfjsLib.GlobalWorkerOptions.workerSrc=LIBS.pdfWorker;
+  const pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise;
+  const items=[];
+  for(let n=1;n<=pdf.numPages;n++){
+    const pg=await pdf.getPage(n),tc=await pg.getTextContent();
+    tc.items.forEach(i=>{if(i.str&&i.str.trim())items.push({s:i.str,x:Math.round(i.transform[4]),y:Math.round(i.transform[5])-(n-1)*2000,w:Math.round(i.width)});});
+    if(n===1&&pdf.numPages>1){/* pagine successive ignorate */}
+    if(n>=1)break;
+  }
+  const R=parseFighItems(items);R.pages=pdf.numPages;if(pdf.numPages>1)R.warn.push('Il PDF ha più pagine: letta solo la prima.');
+  if(!items.length)R.warn.push('Nessun testo nel PDF (scansione?): importazione non possibile.');
+  return R;
+}
+function fighToMatch(R,k){
+  const T=t=>{const x=R.teams[t];return {name:x.name,players:x.players.map(p=>({id:uid(),number:p.number,name:p.name,st:{g:p.g,y:p.y,x:p.x,r:p.r,b:p.b}})),officials:x.officials.map(o=>({id:uid(),role:o.role,name:o.name})),addetto:''};};
+  const d=R.iso?new Date(`${R.iso}T${R.time||'12:00'}:00`):new Date();
+  return {v:2,id:Date.now()+k,date:d.toISOString(),statsOnly:true,finished:true,source:'FIGH',championship:R.championship||'',season:R.season||'',
+    info:{date:R.iso||'',place:R.place||'',number:R.number||'',ref1:R.ref1||'',ref2:R.ref2||'',scorer:'',timer:''},
+    teams:{A:T('A'),B:T('B')},events:[],scoreAdj:{A:0,B:0},final:{A:R.final.A,B:R.final.B},half1:R.half1,
+    config:{duration1:1800,duration2:1800,breakDuration:600,clockMode:'up',extra:{on:false,dur:300,brk:60}}};
+}
+function offDuplicate(m){
+  const nm=t=>String(m.teams[t].name).trim().toLocaleLowerCase('it');
+  return archives().some(x=>{if(!x.teams)return false;const d=(x.info&&x.info.date)||String(x.date||'').slice(0,10);
+    const same=String(x.teams.A.name).trim().toLocaleLowerCase('it')===nm('A')&&String(x.teams.B.name).trim().toLocaleLowerCase('it')===nm('B');
+    return same&&d===m.info.date&&(!m.info.number||!x.info||!x.info.number||String(x.info.number)===String(m.info.number));});
+}
+function renderOff(){
+  const box=$('offBody');
+  box.innerHTML=offList.map((o,i)=>{
+    const R=o.R,ok=o.ok;
+    return `<div class="event-card" style="margin:8px 0"><label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" data-offsel="${i}" style="width:auto;margin-top:5px"${o.sel?' checked':''}${ok?'':' disabled'}><span><b>${esc(o.name)}</b><br>${ok?`${esc(R.teams.A.name)} <b>${R.final.A} – ${R.final.B}</b> ${esc(R.teams.B.name)}<br><span class="small">${esc(R.championship||'')} ${R.season?'• '+esc(R.season):''} • gara n. ${esc(R.number||'?')} • ${R.iso?new Date(R.iso+'T12:00:00').toLocaleDateString('it-IT'):'data ?'} • ${R.teams.A.players.length}+${R.teams.B.players.length} giocatori</span>`:'<span class="small">Non importabile.</span>'}${o.dup?'<br><span class="small" style="color:var(--orange)">⚠ Partita già presente in archivio (deselezionata).</span>':''}${R.warn.map(w=>`<br><span class="small" style="color:var(--orange)">⚠ ${esc(w)}</span>`).join('')}</span></label></div>`;}).join('')||'<p class="small">Nessun file.</p>';
+  const n=offList.filter(o=>o.sel&&o.ok).length;$('offSave').disabled=!n;$('offSave').textContent=n?`Salva ${n} partit${n===1?'a':'e'}`:'Nessuna selezionata';
+}
+$('offBtn').onclick=()=>$('offFile').click();
+$('offFile').onchange=async e=>{
+  const files=[...e.target.files];e.target.value='';if(!files.length)return;
+  offList=[];$('offModal').classList.remove('hidden');$('offBody').innerHTML='<p>Lettura dei referti in corso… (serve la connessione la prima volta)</p>';$('offSave').disabled=true;
+  for(let i=0;i<files.length;i++){
+    const f=files[i];let R;
+    try{R=await readFighPdf(f);}catch(err){R={warn:['Lettura non riuscita: '+(err&&err.message||err)],teams:{},final:{}};}
+    const ok=!!(R.teams&&R.teams.A&&R.teams.B&&R.final&&R.final.A!=null&&R.final.B!=null);
+    let dup=false;if(ok){try{dup=offDuplicate(fighToMatch(R,i));}catch{}}
+    offList.push({name:f.name,R,ok,dup,sel:ok&&!dup});renderOff();
+  }
+};
+$('offBody').addEventListener('change',ev=>{const c=ev.target.closest('[data-offsel]');if(c){offList[Number(c.dataset.offsel)].sel=c.checked;renderOff();}});
+$('offCancel').onclick=()=>{$('offModal').classList.add('hidden');offList=[];};
+$('offSave').onclick=()=>{
+  const add=offList.filter(o=>o.sel&&o.ok).map((o,k)=>fighToMatch(o.R,k));if(!add.length)return;
+  const all=[...add,...archives()].sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+  if(!store.set('handball_archive',all)){toast('Salvataggio non riuscito (memoria piena?). Esporta un backup.',true,8000);return;}
+  $('offModal').classList.add('hidden');offList=[];renderArchive();renderBackupBanner();toast(`${add.length} partit${add.length===1?'a importata':'e importate'} come solo statistiche.`,false,6000);
 };
 </script>
 </body></html>
