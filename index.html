@@ -93,7 +93,7 @@ progress{width:100%;height:12px;accent-color:var(--lime)}
 .unrec div{display:flex;gap:6px;align-items:center;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--line)}
 .unrec span{overflow-wrap:anywhere}
 @media(max-width:900px){.grid3,.grid4{grid-template-columns:repeat(2,minmax(0,1fr))}.review{grid-template-columns:1fr}}
-@media(max-width:699px){.grid2,.grid3,.grid4{grid-template-columns:1fr}}
+@media(max-width:699px){.grid2:not(.glfil),.grid3,.grid4{grid-template-columns:1fr}.grid4{grid-template-columns:1fr}}
 @media(orientation:landscape) and (max-height:700px){header{padding-top:10px;padding-bottom:10px}main{padding-top:12px}.roster-list{max-height:65vh}}
 @media(max-width:699px){.event-actions{grid-template-columns:1fr}.scoreboard{gap:7px}.team-score{padding:12px 5px}.score{font-size:54px}.clock strong{font-size:34px}.tab{padding:10px 12px}}
 @media(min-width:1000px){.match-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}.match-layout .panel{margin-bottom:18px}}
@@ -225,6 +225,17 @@ input[type=date]::-webkit-calendar-picker-indicator{margin-left:auto}
 .event-table th.sortable{cursor:pointer;user-select:none;white-space:nowrap}.event-table th.sortable::after{content:attr(data-arrow)}
 
 .agroup{margin:10px 0;border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:4px 12px}.agroup>summary{cursor:pointer;padding:10px 0;font-size:1.05rem}.agroup.sub{margin:6px 0 6px 6px;background:rgba(255,255,255,.03)}.agroup.sub>summary{font-size:.95rem}.orow{display:grid;grid-template-columns:92px 1fr auto;gap:8px;align-items:center;padding:6px 0;border-top:1px solid rgba(255,255,255,.08)}
+
+.glist{display:flex;flex-direction:column}
+.grow{padding:10px 4px;border-top:1px solid rgba(255,255,255,.12)}
+.grow .g1{display:flex;justify-content:space-between;align-items:center;font-size:.9em;opacity:.85}
+.grow .g2{display:flex;align-items:center;justify-content:center;gap:10px;margin:6px 0;font-size:1.05em}
+.grow .ga{flex:1;text-align:right}.grow .gb{flex:1;text-align:left}
+.grow .gs{background:rgba(255,255,255,.1);border-radius:8px;padding:4px 10px;font-size:1.15em;white-space:nowrap}
+.grow .g3{font-size:.8em;opacity:.65;text-align:center}
+.esito{font-weight:700;border-radius:6px;padding:1px 9px;color:#fff}
+.esV{background:#2e9e5b}.esN{background:#6b7a8c}.esP{background:#c0453f}
+@media(max-width:699px){.grid2.glfil{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -1331,7 +1342,7 @@ else updateMatchUI();
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist();}catch{}
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
 $('reopenBtn').onclick=()=>{if(mode!=='review')return;const id=reviewId;match=null;mode='idle';reviewId=null;if(loadLiveFromStorage()){}reopenArchive(id);};
-const APP_VERSION='v47';
+const APP_VERSION='v48';
 $('appVer').textContent=APP_VERSION;
 
 /* blocca / sblocca il tabellone in alto (scelta ricordata) */
@@ -1545,18 +1556,38 @@ function scorersHTML(sub){
   const pos=rankPos(rows,r=>r.g);
   return `<table class="event-table"><thead><tr><th>#</th><th>Giocatore</th><th>Squadra</th><th>Partite</th><th>Gol</th><th>Media</th></tr></thead><tbody>`+rows.map((r,i)=>`<tr><td>${pos[i]}</td><td>${esc(r.name)}</td><td>${esc(r.team)}</td><td>${r.p}</td><td><b>${r.g}</b></td><td>${(r.g/r.p).toFixed(1)}</td></tr>`).join('')+'</tbody></table>';
 }
-let GLT='';
-function gamesHTML(sub,tk){
-  const rows=sub.filter(m=>!tk||['A','B'].some(t=>tcanon(m.teams[t].name).toLocaleLowerCase('it')===tk)).map(m=>{
+let GLT='',GLC='',GLS='dd';
+const gcKey=m=>((m.championship||'').trim()+'|'+(m.season||'').trim());
+const gcLabel=k=>{const q=k.split('|');return (q[0]||'Senza campionato')+(q[1]?' '+q[1]:'');};
+function gamesChamps(sub,tk){
+  const set=new Set();sub.forEach(m=>{if(!tk||['A','B'].some(t=>tcanon(m.teams[t].name).toLocaleLowerCase('it')===tk))set.add(gcKey(m));});
+  return [...set].sort((x,y)=>gcLabel(x).localeCompare(gcLabel(y),'it'));
+}
+function gamesRows(sub,tk,gc,so){
+  const rows=sub.filter(m=>(!tk||['A','B'].some(t=>tcanon(m.teams[t].name).toLocaleLowerCase('it')===tk))&&(!gc||gcKey(m)===gc)).map(m=>{
     const iso=(m.info&&m.info.date)||String(m.date||'').slice(0,10),a=finalOf(m,'A'),b=finalOf(m,'B');
-    let es='';if(tk){const mine=tcanon(m.teams.A.name).toLocaleLowerCase('it')===tk?a:b,opp=mine===a&&tcanon(m.teams.A.name).toLocaleLowerCase('it')===tk?b:a;
-      const home=tcanon(m.teams.A.name).toLocaleLowerCase('it')===tk,my=home?a:b,op=home?b:a;es=my>op?'V':my<op?'P':'N';}
+    let es='';if(tk){const home=tcanon(m.teams.A.name).toLocaleLowerCase('it')===tk,my=home?a:b,op=home?b:a;es=my>op?'V':my<op?'P':'N';}
     return {m,iso,a,b,es};
-  }).sort((x,y)=>String(y.iso).localeCompare(String(x.iso)));
+  });
+  const byDate=(x,y)=>String(y.iso).localeCompare(String(x.iso));
+  if(so==='da')rows.sort((x,y)=>-byDate(x,y));
+  else if(so==='ris')rows.sort((x,y)=>(y.a+y.b)-(x.a+x.b)||byDate(x,y));
+  else if(so==='sq')rows.sort((x,y)=>x.m.teams.A.name.localeCompare(y.m.teams.A.name,'it')||byDate(x,y));
+  else rows.sort(byDate);
+  return rows;
+}
+const fdIso=iso=>{const q=String(iso).split('-');return q.length===3?`${q[2]}/${q[1]}/${q[0]}`:esc(iso);};
+function gamesHTML(sub,tk,gc,so){
+  const rows=gamesRows(sub,tk,gc,so);
   if(!rows.length)return '<p class="small">Nessuna partita.</p>';
-  const fd=iso=>{const q=String(iso).split('-');return q.length===3?`${q[2]}/${q[1]}/${q[0]}`:esc(iso);};
+  return '<div class="glist">'+rows.map(r=>{const i=r.m.info||{};
+    return `<div class="grow"><div class="g1"><span>${fdIso(r.iso)}${i.number?' · gara '+esc(i.number):''}</span>${r.es?`<span class="esito es${r.es}">${r.es}</span>`:''}</div><div class="g2"><span class="ga">${esc(r.m.teams.A.name)}</span><b class="gs">${r.a} – ${r.b}</b><span class="gb">${esc(r.m.teams.B.name)}</span></div>${i.place?`<div class="g3">${esc(i.place)}</div>`:''}</div>`;}).join('')+'</div>';
+}
+function gamesPrintHTML(sub,tk,gc,so){
+  const rows=gamesRows(sub,tk,gc,so);
+  if(!rows.length)return '<p class="small">Nessuna partita.</p>';
   return `<table class="event-table"><thead><tr><th>Data</th><th>N° gara</th><th>Squadra A</th><th>Ris.</th><th>Squadra B</th><th>Luogo</th><th>Campionato</th>${tk?'<th>Esito</th>':''}</tr></thead><tbody>`+
-    rows.map(r=>`<tr><td data-v="${esc(r.iso)}">${fd(r.iso)}</td><td data-v="${esc((r.m.info&&r.m.info.number)||'')}">${esc((r.m.info&&r.m.info.number)||'')}</td><td>${esc(r.m.teams.A.name)}</td><td data-v="${r.a-r.b}"><b>${r.a} – ${r.b}</b></td><td>${esc(r.m.teams.B.name)}</td><td>${esc((r.m.info&&r.m.info.place)||'')}</td><td>${esc(r.m.championship||'')}${r.m.season?' '+esc(r.m.season):''}</td>${tk?`<td>${r.es}</td>`:''}</tr>`).join('')+'</tbody></table>';
+    rows.map(r=>`<tr><td>${fdIso(r.iso)}</td><td>${esc((r.m.info&&r.m.info.number)||'')}</td><td>${esc(r.m.teams.A.name)}</td><td><b>${r.a} – ${r.b}</b></td><td>${esc(r.m.teams.B.name)}</td><td>${esc((r.m.info&&r.m.info.place)||'')}</td><td>${esc(r.m.championship||'')}${r.m.season?' '+esc(r.m.season):''}</td>${tk?`<td>${r.es}</td>`:''}</tr>`).join('')+'</tbody></table>';
 }
 const SANC={'':'Tutte le sanzioni',y:'Cartellini gialli',x:"Esclusioni 2'",r:'Cartellini rossi (squalifiche)',b:'Cartellini blu'};
 function sancHTML(sub,type){
@@ -1603,7 +1634,8 @@ function renderArchStats(list){
   box.innerHTML=`<div class="grid3"><div><label for="fChamp">Campionato</label><select id="fChamp"><option value="">Tutti</option>${opt(champs,ARCHF.c)}</select></div><div><label for="fSeason">Stagione</label><select id="fSeason"><option value="">Tutte</option>${opt(seasons,ARCHF.s)}</select></div><div><label for="ptsWin">Punti per la vittoria</label><select id="ptsWin"><option value="2"${ptsWin()===2?' selected':''}>2 punti</option><option value="3"${ptsWin()===3?' selected':''}>3 punti</option></select></div></div>
   <p class="small">${sub.length} partite considerate.</p>
   ${sec('teams','Classifica squadre',true,`<div class="rank-head"><span></span><button class="secondary mini" data-prt="teams">PDF / Stampa</button></div><div class="table-wrap" data-key="teams">${teamRankHTML(sub)}</div>`)}
-  ${sec('games','Elenco partite',false,`<label for="glTeam">Squadra</label><select id="glTeam"><option value="">Tutte le squadre</option>${teams.map(r=>`<option value="${esc(r.name.toLocaleLowerCase('it'))}"${r.name.toLocaleLowerCase('it')===GLT?' selected':''}>${esc(r.name)}</option>`).join('')}</select><div class="rank-head"><span class="small">Partite registrate con l'app e da referti ufficiali.</span><button class="secondary mini" data-prt="games">PDF / Stampa</button></div><div class="table-wrap" data-key="games">${gamesHTML(sub,GLT)}</div>`)}
+  ${sec('games','Elenco partite',false,(()=>{const cl=gamesChamps(sub,GLT);if(GLC&&!cl.includes(GLC))GLC='';
+    return `<div class="grid2 glfil"><div><label for="glTeam">Squadra</label><select id="glTeam"><option value="">Tutte le squadre</option>${teams.map(r=>`<option value="${esc(r.name.toLocaleLowerCase('it'))}"${r.name.toLocaleLowerCase('it')===GLT?' selected':''}>${esc(r.name)}</option>`).join('')}</select></div>${cl.length>1?`<div><label for="glChamp">Campionato</label><select id="glChamp"><option value="">Tutti (${cl.length})</option>${cl.map(k=>`<option value="${esc(k)}"${k===GLC?' selected':''}>${esc(gcLabel(k))}</option>`).join('')}</select></div>`:''}</div><div class="rank-head"><span><label for="glSort" style="display:inline;margin-right:8px">Ordina per</label><select id="glSort" style="width:auto;display:inline-block"><option value="dd"${GLS==='dd'?' selected':''}>Data (recenti prima)</option><option value="da"${GLS==='da'?' selected':''}>Data (vecchie prima)</option><option value="ris"${GLS==='ris'?' selected':''}>Gol totali</option><option value="sq"${GLS==='sq'?' selected':''}>Squadra A</option></select></span><button class="secondary mini" data-prt="games">PDF / Stampa</button></div><div class="table-wrap" data-key="games">${gamesHTML(sub,GLT,GLC,GLS)}</div>`;})())}
   <details class="agroup" data-g="st:pen"${op('pen')}><summary><b>Penalità in classifica</b> <span class="small">(${pens.length})</span></summary>
    <div class="grid3"><div><label for="penTeam">Squadra</label><select id="penTeam">${teams.map(r=>`<option value="${esc(r.name.toLocaleLowerCase('it'))}">${esc(r.name)}</option>`).join('')}</select></div><div><label for="penPts">Punti di penalità</label><input id="penPts" type="number" min="1" max="50" value="1"></div><div><label for="penNote">Nota</label><input id="penNote" placeholder="Es. comunicato n. 12"></div></div>
    <div class="actions left"><button class="secondary" id="penAdd">Aggiungi penalità</button></div>
@@ -1619,8 +1651,10 @@ function renderArchStats(list){
   <label for="sancType">Tipo di sanzione</label><select id="sancType">${Object.keys(SANC).map(k=>`<option value="${k}"${k===sancType?' selected':''}>${SANC[k]}</option>`).join('')}</select><div class="table-wrap" data-key="sanc">${sancHTML(sub,sancType)}</div>`)}
   ${sec('players','Statistiche giocatori per squadra',false,`<label for="stTeamSel">Squadra</label><select id="stTeamSel"><option value="">— Seleziona squadra —</option>${teams.map(r=>`<option value="${esc(r.name.toLocaleLowerCase('it'))}"${r.name.toLocaleLowerCase('it')===cur?' selected':''}>${esc(r.name)}</option>`).join('')}</select><div id="stPlayers"></div>`)}`;
   const re=()=>renderArchStats(list);
-  box.querySelectorAll('.table-wrap[data-key]').forEach(w=>makeSortable(w,w.dataset.key));
-  $('glTeam').onchange=e=>{GLT=e.target.value;re();};
+  box.querySelectorAll('.table-wrap[data-key]').forEach(w=>{if(w.dataset.key!=='games')makeSortable(w,w.dataset.key);});
+  $('glTeam').onchange=e=>{GLT=e.target.value;GLC='';re();};
+  if($('glChamp'))$('glChamp').onchange=e=>{GLC=e.target.value;re();};
+  $('glSort').onchange=e=>{GLS=e.target.value;re();};
   $('fChamp').onchange=e=>{ARCHF.c=e.target.value;re();};$('fSeason').onchange=e=>{ARCHF.s=e.target.value;re();};
   $('ptsWin').onchange=e=>{try{localStorage.setItem('handball_ptswin',e.target.value);}catch{}re();};
   $('sancType').onchange=e=>{sancType=e.target.value;SORTS.sanc=null;re();};
@@ -1632,9 +1666,9 @@ function renderArchStats(list){
   box.querySelectorAll('[data-aldel]').forEach(b=>b.onclick=()=>{const al=aliases();delete al[b.dataset.aldel];store.set(ALIAS_KEY,al);re();});
   box.querySelectorAll('[data-pendel]').forEach(b=>b.onclick=()=>{if(confirm('Eliminare questa penalità?')){store.set(PEN_KEY,penalties().filter(e=>e.id!==b.dataset.pendel));re();}});
   box.querySelectorAll('[data-prt]').forEach(b=>b.onclick=()=>{const k=b.dataset.prt;
-    const W=box.querySelector('.table-wrap[data-key="'+k+'"]'),h=W?W.innerHTML:'';
+    const W=box.querySelector('.table-wrap[data-key="'+k+'"]'),h=k==='games'?gamesPrintHTML(sub,GLT,GLC,GLS):(W?W.innerHTML:'');
     const gt=GLT?(teams.find(r=>r.name.toLocaleLowerCase('it')===GLT)||{}).name:'';
-    printTable(k==='teams'?'Classifica squadre':k==='scorers'?'Classifica marcatori':k==='games'?'Elenco partite'+(gt?' – '+gt:''):'Classifica sanzioni – '+SANC[sancType],h,k==='games');});
+    printTable(k==='teams'?'Classifica squadre':k==='scorers'?'Classifica marcatori':k==='games'?'Elenco partite'+(gt?' – '+gt:'')+(GLC?' – '+gcLabel(GLC):''):'Classifica sanzioni – '+SANC[sancType],h,k==='games');});
   const draw=()=>{
     const k=$('stTeamSel').value,out=$('stPlayers');if(!k){out.innerHTML='';return;}
     const ps=archPlayerStats(sub,k);
