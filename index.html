@@ -69,7 +69,7 @@ details.panel-d summary{cursor:pointer;font-weight:750;color:var(--muted)}
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#0f2a1c;border:1px solid var(--lime);color:#eaffc9;padding:12px 18px;border-radius:12px;font-weight:700;z-index:200;max-width:92vw;box-shadow:0 8px 30px rgba(0,0,0,.5)}
 #toast.warn{background:#3b2b14;border-color:var(--orange);color:#ffe2bd}
 /* import modal */
-#importModal,#fixModal,#timeModal,#rosterModal,#shootModal,#undoModal,#offModal{position:fixed;inset:0;background:rgba(3,8,16,.82);z-index:100;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:clamp(8px,2vw,28px)}
+#importModal,#fixModal,#timeModal,#rosterModal,#shootModal,#undoModal,#offModal,#seasonModal{position:fixed;inset:0;background:rgba(3,8,16,.82);z-index:100;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:clamp(8px,2vw,28px)}
 .modal{background:#101e33;border:1px solid var(--line);border-radius:18px;width:min(1180px,100%);padding:clamp(14px,2vw,24px)}
 .modal-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}.modal-head h2{margin:0}
 .drop{border:2px dashed var(--line);border-radius:14px;padding:26px 14px;text-align:center;color:var(--muted)}
@@ -218,7 +218,7 @@ input[type=date]::-webkit-calendar-picker-indicator{margin-left:auto}
 .team-score .name{display:flex;align-items:center;justify-content:center;gap:8px}
 .team-score .name img.logo{height:34px;width:34px;object-fit:contain;background:#fff;border-radius:7px;padding:2px;flex:none}
 
-#offModal{z-index:120;align-items:center}
+#offModal,#seasonModal{z-index:120;align-items:center}
 .badge-off{font-size:.7rem;font-weight:600;padding:2px 8px;border-radius:999px;background:#2a4a73;color:#cfe1ff;vertical-align:middle;margin-left:6px}
 .rank-head{display:flex;justify-content:space-between;align-items:center;margin-top:14px}.rank-head h3{margin:0}
 
@@ -317,7 +317,7 @@ input[type=date]::-webkit-calendar-picker-indicator{margin-left:auto}
 <div id="undoFinish"></div>
 <div id="archiveLive"></div>
 <label class="small" style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="checkbox" id="autoBackup" style="width:auto"> Scarica automaticamente il backup quando concludo e archivio una partita</label>
-<div class="actions left"><button class="secondary" id="backupExport">⬇ Esporta backup (JSON)</button><button class="secondary" id="backupShare">⤴ Condividi backup</button><button class="secondary" id="offBtn">📥 Importa referti ufficiali (PDF)</button><input type="file" id="offFile" accept="application/pdf,.pdf" multiple class="hidden"><button class="secondary" id="backupImportBtn">⬆ Importa backup</button><input type="file" id="backupImport" accept="application/json,.json" class="hidden"></div>
+<div class="actions left"><button class="secondary" id="backupExport">⬇ Esporta backup (JSON)</button><button class="secondary" id="backupShare">⤴ Condividi backup</button><button class="secondary" id="seasonClose">🗓 Chiudi stagione</button><button class="secondary" id="offBtn">📥 Importa referti ufficiali (PDF)</button><input type="file" id="offFile" accept="application/pdf,.pdf" multiple class="hidden"><button class="secondary" id="backupImportBtn">⬆ Importa backup</button><input type="file" id="backupImport" accept="application/json,.json" class="hidden"></div>
 <details class="panel-sub" style="margin:10px 0"><summary><b>Statistiche dall'archivio</b> <span class="small">(squadre e giocatori)</span></summary><div id="archStats"></div></details>
 <label for="archSearch">Cerca partita</label><input id="archSearch" type="search" placeholder="Squadra, giocatore, campionato, impianto, data…" autocomplete="off"><p class="small" id="archCount"></p>
 <div id="archiveList"></div></div></section>
@@ -366,6 +366,8 @@ input[type=date]::-webkit-calendar-picker-indicator{margin-left:auto}
 </div></div></div>
 </div></div>
 <div id="toast" class="hidden" role="status" aria-live="polite"></div>
+
+<div id="seasonModal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="seasonTitle"><div class="modal" style="max-width:560px;margin:auto"><div class="modal-head"><h2 id="seasonTitle">Chiudere la stagione?</h2></div><p id="seasonSummary"></p><label for="seasonName">Nome della stagione</label><input id="seasonName" placeholder="Es. 2026/2027"><label style="display:flex;gap:8px;align-items:center;margin-top:12px"><input type="checkbox" id="seasonBackup" style="width:auto"> Scarica il backup completo (JSON)</label><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="seasonCsv" style="width:auto"> Scarica il riepilogo della stagione (CSV)</label><p class="small">L'archivio principale resterà vuoto per la nuova stagione. Le partite si ritrovano in «Stagioni passate» e si possono riportare indietro con «Ripristina stagione». Le unioni tra nomi di squadra restano attive.</p><div class="actions"><button class="danger" id="seasonYes">Sì, chiudi la stagione</button><button class="secondary" id="seasonNo">Annulla</button></div></div></div>
 
 <script>
 'use strict';
@@ -1110,13 +1112,13 @@ function renderArchive(){
   const lf=lastFinish&&archives().find(x=>x.id===lastFinish.id);
   $('undoFinish').innerHTML=lf?`<div class="notice warn">Partita conclusa e archiviata: <strong>${esc(lf.teams.A.name)} ${finalOf(lf,'A')}–${finalOf(lf,'B')} ${esc(lf.teams.B.name)}</strong>. Premuto per errore? <button class="primary" id="undoFinishBtn">↩ Annulla e torna alla partita</button></div>`:'';
   if(lf)$('undoFinishBtn').onclick=()=>reopenArchive(lf.id,true);
-  const list=archives(),live=(mode==='live'&&match)?{match}:store.get('handball_live');
+  const everything=archives(),list=everything.filter(m=>!m.closed),past=everything.filter(m=>m.closed),live=(mode==='live'&&match)?{match}:store.get('handball_live');
   $('archiveLive').innerHTML=live&&live.match?`<div class="notice warn">Partita in corso: <strong>${esc(live.match.teams.A.name)} ${scoreOf(live.match,'A')}–${scoreOf(live.match,'B')} ${esc(live.match.teams.B.name)}</strong> <button class="primary mini" id="resumeLive" style="margin-left:8px">Riprendi partita</button></div>`:'';
   const r=$('resumeLive');if(r)r.onclick=()=>{if(mode!=='live'){loadLiveFromStorage();updateMatchUI();}switchTab('match');};
   const q=(($('archSearch')||{}).value||'').trim().toLocaleLowerCase('it');
   const vis=q?list.filter(m=>archHay(m).includes(q)):list;
   $('archCount').textContent=q?`${vis.length} di ${list.length} partite`:`${list.length} partite`;
-  renderArchStats(list);
+  renderArchStats(everything);
   const cardOf=m=>{migrate(m);if(m.statsOnly)return `<div class="event-card" style="margin:10px 0"><h3>${esc(m.teams.A.name)} <span style="color:var(--lime)">${finalOf(m,'A')} – ${finalOf(m,'B')}</span> ${esc(m.teams.B.name)} <span class="badge-off">da referto ufficiale</span></h3><p class="small">${new Date(m.date).toLocaleDateString('it-IT')}${m.championship?' • '+esc(m.championship):''}${m.info&&m.info.number?' • gara n. '+esc(m.info.number):''} • solo statistiche</p><div class="actions left"><button class="danger" data-del="${m.id}">Elimina</button></div></div>`;return `<div class="event-card" style="margin:10px 0"><h3>${esc(m.teams.A.name)} <span style="color:var(--lime)">${finalOf(m,'A')} – ${finalOf(m,'B')}</span> ${esc(m.teams.B.name)}</h3><p class="small">${new Date(m.date).toLocaleString('it-IT')}${m.championship?' • '+esc(m.championship):''} • ${m.events.length} eventi</p><div class="actions left"><button class="secondary" data-open="${m.id}">Apri / modifica referto</button><button class="primary" data-reopen="${m.id}">Riapri e continua</button><button class="secondary" data-csv="${m.id}">CSV</button><button class="secondary" data-pdf="${m.id}">PDF</button><button class="secondary" data-share="${m.id}">Condividi</button><button class="danger" data-del="${m.id}">Elimina</button></div></div>`;};
   const appL=vis.filter(m=>!m.statsOnly),offL=vis.filter(m=>m.statsOnly),isOpen=(k,d)=>q?true:(k in GOPEN?GOPEN[k]:d);
   const rowOf=m=>`<div class="orow"><span class="small">${esc(new Date(m.date).toLocaleDateString('it-IT'))}</span><span>${esc(m.teams.A.name)} <b>${finalOf(m,'A')}–${finalOf(m,'B')}</b> ${esc(m.teams.B.name)}${m.info&&m.info.number?' <span class="small">· gara '+esc(m.info.number)+'</span>':''}</span><button class="danger mini" data-del="${m.id}" aria-label="Elimina">✕</button></div>`;
@@ -1124,12 +1126,17 @@ function renderArchive(){
   let html='';
   if(appL.length)html+=`<details class="agroup" data-g="app"${isOpen('app',true)?' open':''}><summary><b>Partite registrate con l'app</b> <span class="small">(${appL.length})</span></summary>${appL.map(cardOf).join('')}</details>`;
   if(offL.length)html+=`<details class="agroup" data-g="off"${isOpen('off',false)?' open':''}><summary><b>Da referti ufficiali</b> <span class="small">(${offL.length} • solo statistiche)</span></summary>${Object.keys(grp).sort((x,y)=>x.localeCompare(y,'it')).map(k=>`<details class="agroup sub" data-g="off:${esc(k)}"${isOpen('off:'+k,false)?' open':''}><summary>${esc(k)} <span class="small">(${grp[k].length})</span></summary>${grp[k].map(rowOf).join('')}</details>`).join('')}</details>`;
-  $('archiveList').innerHTML=html||`<p class="small">${q?'Nessuna partita corrisponde alla ricerca.':'Nessuna partita archiviata.'}</p>`;
+  const pv=q?past.filter(m=>archHay(m).includes(q)):past,pg={};pv.forEach(m=>{(pg[m.closed]=pg[m.closed]||[]).push(m);});
+  const prow=m=>`<div class="orow"><span class="small">${esc(new Date(m.date).toLocaleDateString('it-IT'))}</span><span>${esc(m.teams.A.name)} <b>${finalOf(m,'A')}–${finalOf(m,'B')}</b> ${esc(m.teams.B.name)}${m.info&&m.info.number?' <span class="small">· gara '+esc(m.info.number)+'</span>':''}</span></div>`;
+  if(pv.length)html+=`<details class="agroup" data-g="past"${isOpen('past',false)?' open':''}><summary><b>Stagioni passate</b> <span class="small">(${pv.length} partite)</span></summary>${Object.keys(pg).sort((x,y)=>y.localeCompare(x,'it')).map(k=>`<details class="agroup sub" data-g="past:${esc(k)}"${isOpen('past:'+k,false)?' open':''}><summary>${esc(k)} <span class="small">(${pg[k].length})</span></summary><div class="actions left"><button class="secondary mini" data-restore="${esc(k)}">↩ Ripristina stagione</button><button class="secondary mini" data-seasoncsv="${esc(k)}">⬇ CSV stagione</button></div>${pg[k].map(prow).join('')}</details>`).join('')}</details>`;
+  $('archiveList').innerHTML=html||`<p class="small">${q?'Nessuna partita corrisponde alla ricerca.':'Nessuna partita nella stagione in corso.'}</p>`;
 }
 const GOPEN={};
 document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.dataset&&d.dataset.g&&(d.dataset.g.indexOf('st:')===0||!(($('archSearch')||{}).value||'').trim()))GOPEN[d.dataset.g]=d.open;},true);
 $('archiveList').addEventListener('click',ev=>{
   const b=ev.target.closest('button');if(!b)return;
+  if(b.dataset.restore){restoreSeason(b.dataset.restore);return;}
+  if(b.dataset.seasoncsv){const nm=b.dataset.seasoncsv;download(`Riepilogo_Stagione_${seasonFile(nm)}.csv`,seasonCSV(archives().filter(m=>m.closed===nm),nm),'text/csv;charset=utf-8');return;}
   const id=Number(b.dataset.open||b.dataset.reopen||b.dataset.csv||b.dataset.pdf||b.dataset.del||b.dataset.share);
   if(b.dataset.reopen)reopenArchive(id);else if(b.dataset.open)loadArchive(id);else if(b.dataset.csv)exportArchivedCSV(id);else if(b.dataset.pdf)exportArchivedPDF(id);else if(b.dataset.del)deleteArchive(id);else if(b.dataset.share)shareArchived(id);
 });
@@ -1174,9 +1181,9 @@ $('finishMatch').onclick=()=>{
 
 /* ============ backup ============ */
 function download(name,content,type){const blob=new Blob([content],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);}
-function doBackupExport(auto){
+function doBackupExport(auto,fname,season){
   const live=(mode==='live'&&match)?{v:2,match,clock:{period:clock.period,phase:clock.phase,elapsedMs:elapsedMs()}}:store.get('handball_live');
-  download(`handball-backup-${todayISO()}.json`,JSON.stringify({app:'handball-scorecard',version:2,exported:new Date().toISOString(),live:live||null,archive:archives(),penalties:penalties(),aliases:aliases()},null,1),'application/json');
+  download(fname||`handball-backup-${todayISO()}.json`,JSON.stringify({app:'handball-scorecard',version:2,exported:new Date().toISOString(),...(season?{stagione:season}:{}),live:live||null,archive:archives(),penalties:penalties(),aliases:aliases()},null,1),'application/json');
   const ids=archives().map(m=>m.id);
   try{localStorage.setItem('handball_last_backup',JSON.stringify({t:Date.now(),ids}));localStorage.removeItem('handball_backup_snooze');}catch{}
   renderBackupBanner();
@@ -1344,7 +1351,7 @@ else updateMatchUI();
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist();}catch{}
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
 $('reopenBtn').onclick=()=>{if(mode!=='review')return;const id=reviewId;match=null;mode='idle';reviewId=null;if(loadLiveFromStorage()){}reopenArchive(id);};
-const APP_VERSION='v49';
+const APP_VERSION='v50';
 $('appVer').textContent=APP_VERSION;
 
 /* blocca / sblocca il tabellone in alto (scelta ricordata) */
@@ -1540,12 +1547,61 @@ function archPlayerStats(list,teamKey){return playerRows(list).filter(r=>r.tk===
 
 /* ---- penalità, filtri, classifiche ---- */
 const PEN_KEY='handball_penalties',ARCHF={c:'',s:''};
+/* ============ chiusura stagione ============ */
+const seasonOf=m=>m.closed||cnorm(m).s;
+const penVisible=e=>{const sv=ARCHF.s;if(sv==='*')return true;if(e.closed)return sv===e.closed;if(sv===''||!e.season)return true;return e.season===sv;};
+const seasonFile=n=>String(n).replace(/[\/\\:*?"<>|\s]+/g,'-').replace(/^-+|-+$/g,'')||'stagione';
+function defaultSeasonName(list){
+  const c={};list.forEach(m=>{const k=cnorm(m).s;if(k)c[k]=(c[k]||0)+1;});
+  const best=Object.keys(c).sort((a,b)=>c[b]-c[a])[0];if(best)return best;
+  const d=new Date(),y=d.getFullYear();return d.getMonth()>=6?`${y}/${y+1}`:`${y-1}/${y}`;
+}
+function seasonCSV(list,name){
+  const head=['Stagione','Data','N° gara','Squadra A','Gol A','Squadra B','Gol B','Luogo','Campionato','Fonte'];
+  const rows=list.slice().sort((a,b)=>String((a.info&&a.info.date)||a.date).localeCompare(String((b.info&&b.info.date)||b.date))).map(m=>{
+    const i=m.info||{},iso=i.date||String(m.date||'').slice(0,10),q=iso.split('-'),dt=q.length===3?`${q[2]}/${q[1]}/${q[0]}`:iso;
+    return [name||seasonOf(m),dt,i.number||'',m.teams.A.name,finalOf(m,'A'),m.teams.B.name,finalOf(m,'B'),i.place||'',cnorm(m).c,m.statsOnly?'Referto ufficiale':'App'];
+  });
+  return '\ufeff'+[head,...rows].map(r=>r.map(csvEscape).join(';')).join('\r\n');
+}
+function openSeasonModal(){
+  const open=archives().filter(m=>!m.closed);
+  if(!open.length){toast('Non ci sono partite da chiudere: l\'archivio della stagione in corso è vuoto.',true,5000);return;}
+  const app=open.filter(m=>!m.statsOnly).length,off=open.length-app,np=penalties().filter(e=>!e.closed).length;
+  $('seasonName').value=defaultSeasonName(open);
+  $('seasonSummary').innerHTML=`Verranno spostate in «Stagioni passate» <b>${open.length}</b> partite (${app} registrate con l'app, ${off} da referti ufficiali) e <b>${np}</b> penalità. Non viene cancellato nulla.`+(((mode==='live'&&match)||store.get('handball_live'))?' <br><b>Nota:</b> la partita in corso non viene toccata.':'');
+  $('seasonBackup').checked=true;$('seasonCsv').checked=true;
+  $('seasonModal').classList.remove('hidden');
+}
+$('seasonClose').onclick=openSeasonModal;
+$('seasonNo').onclick=()=>$('seasonModal').classList.add('hidden');
+$('seasonYes').onclick=()=>{
+  const name=$('seasonName').value.trim();if(!name){toast('Scrivi il nome della stagione.',true);return;}
+  const open=archives().filter(m=>!m.closed);if(!open.length){$('seasonModal').classList.add('hidden');return;}
+  const fn=seasonFile(name);
+  if($('seasonBackup').checked)doBackupExport(false,`Backup_Stagione_${fn}.json`,name);
+  if($('seasonCsv').checked)setTimeout(()=>download(`Riepilogo_Stagione_${fn}.csv`,seasonCSV(open,name),'text/csv;charset=utf-8'),800);
+  const ids=new Set(open.map(m=>m.id)),all=archives();all.forEach(m=>{if(ids.has(m.id))m.closed=name;});
+  if(!store.set('handball_archive',all)){toast('Chiusura non riuscita (memoria piena?). Il backup è stato scaricato: nulla è stato modificato.',true,9000);return;}
+  const pe=penalties();pe.forEach(e=>{if(!e.closed)e.closed=name;});store.set(PEN_KEY,pe);
+  ARCHF.c='';ARCHF.s='';GLT='';GLC='';
+  $('seasonModal').classList.add('hidden');renderArchive();
+  toast(`Stagione ${name} chiusa: ${open.length} partite spostate in «Stagioni passate».`+($('seasonBackup').checked?' Controlla Download / File per il backup.':''),false,8000);
+};
+function restoreSeason(name){
+  const n=archives().filter(m=>m.closed===name).length;
+  if(!confirm(`Ripristinare la stagione «${name}»? Le ${n} partite (e le sue penalità) tornano nell'archivio principale.`))return;
+  const all=archives();all.forEach(m=>{if(m.closed===name)delete m.closed;});store.set('handball_archive',all);
+  const pe=penalties();pe.forEach(e=>{if(e.closed===name)delete e.closed;});store.set(PEN_KEY,pe);
+  ARCHF.s='';renderArchive();toast(`Stagione ${name} ripristinata.`);
+}
+
 const penalties=()=>{const a=store.get(PEN_KEY,[]);return Array.isArray(a)?a:[];};
 const ptsWin=()=>{try{return localStorage.getItem('handball_ptswin')==='3'?3:2;}catch{return 2;}};
 function rankPos(rows,key){let pos=0,prev=null;return rows.map((r,i)=>{if(prev===null||key(r)!==prev){pos=i+1;prev=key(r);}return pos;});}
 function rawTeamNames(list){const S={};list.forEach(m=>['A','B'].forEach(t=>{const n=String(m.teams[t].name||'').trim();if(n)S[n.toLocaleLowerCase('it')]=S[n.toLocaleLowerCase('it')]||n;}));return Object.values(S).sort((a,b)=>a.localeCompare(b,'it'));}
 function teamRankHTML(sub){
-  const pens=penalties().filter(e=>(!ARCHF.c||!e.champ||e.champ===ARCHF.c)&&(!ARCHF.s||!e.season||e.season===ARCHF.s)),W=ptsWin();
+  const pens=penalties().filter(e=>(!ARCHF.c||!e.champ||e.champ===ARCHF.c)&&penVisible(e)),W=ptsWin();
   const rows=archTeamStats(sub).map(r=>{const pen=pens.filter(e=>e.tk===r.name.toLocaleLowerCase('it')).reduce((a,e)=>a+e.pts,0);return {...r,pen,pt:r.v*W+r.n-pen};});
   rows.sort((a,b)=>b.pt-a.pt||(b.gf-b.gs)-(a.gf-a.gs)||b.gf-a.gf||a.name.localeCompare(b.name,'it'));
   const pos=rankPos(rows,r=>r.pt+'|'+(r.gf-r.gs)+'|'+r.gf);
@@ -1608,7 +1664,7 @@ function sancHTML(sub,type){
 }
 function printTable(title,html,land){
   const w=window.open('','_blank');if(!w){toast('Consenti i popup per creare il PDF.',true);return;}
-  const sub=[ARCHF.c||'Tutti i campionati',ARCHF.s||'Tutte le stagioni'].join(' • ');
+  const sub=[ARCHF.c||'Tutti i campionati',ARCHF.s==='*'?'Tutte le stagioni':ARCHF.s||'Stagione in corso'].join(' • ');
   w.document.write(`<html lang="it"><head><meta charset="utf-8"><title>${esc(title)}</title><style>@page{size:A4 ${land?'landscape':'portrait'};margin:12mm}body{font:12px Arial,sans-serif;color:#173b67;margin:0}h1{font-size:20px;margin:6px 0 2px}p.s{margin:0 0 10px;color:#55718f}table{border-collapse:collapse;width:100%}th,td{border:1px solid #9fb3c8;padding:4px 6px;text-align:left}th{background:#dfe8f2}tr:nth-child(even) td{background:#f5f8fb}.small{font-size:10px;color:#55718f}@media print{.bar{display:none!important}body{print-color-adjust:exact;-webkit-print-color-adjust:exact}}.bar{position:sticky;top:0;display:flex;gap:10px;padding:10px;margin:0 0 10px;background:#0b1f33}.bar button{font:600 16px Arial;min-height:44px;padding:0 16px;border-radius:10px;border:0}.bar .p{background:#c6f26b}</style></head><body><div class="bar"><button onclick="back()">← Torna all'app</button><button class="p" onclick="window.print()">Stampa / PDF</button></div><h1>${esc(title)}</h1><p class="s">${esc(sub)} • generata il ${new Date().toLocaleDateString('it-IT')}</p>${html}<script>function back(){window.close();setTimeout(function(){if(history.length>1)history.back();else location.href=location.origin+location.pathname.replace(/[^/]*$/,'')},250)}window.onload=()=>setTimeout(()=>window.print(),300)<\/script></body></html>`);
   w.document.close();
 }
@@ -1631,16 +1687,20 @@ function makeSortable(wrap,key){
 function renderArchStats(list){
   const box=$('archStats');if(!box)return;
   if(!list.length){box.innerHTML='<p class="small">Nessun dato: archivia almeno una partita o importa dei referti ufficiali.</p>';return;}
-  const uniq=f=>[...new Set(list.map(m=>cnorm(m)[f]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'it'));
-  const champs=uniq('c'),seasons=uniq('s');
-  if(ARCHF.c&&!champs.includes(ARCHF.c))ARCHF.c='';if(ARCHF.s&&!seasons.includes(ARCHF.s))ARCHF.s='';
-  const sub=list.filter(m=>(!ARCHF.c||cnorm(m).c===ARCHF.c)&&(!ARCHF.s||cnorm(m).s===ARCHF.s));
+  const seasons=[...new Set(list.map(seasonOf).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'it'));
+  const anyClosed=list.some(m=>m.closed);
+  if(ARCHF.s&&ARCHF.s!=='*'&&!seasons.includes(ARCHF.s))ARCHF.s='';
+  if(ARCHF.s==='*'&&!anyClosed)ARCHF.s='';
+  const bySeason=list.filter(m=>ARCHF.s==='*'||(ARCHF.s===''?!m.closed:seasonOf(m)===ARCHF.s));
+  const champs=[...new Set(bySeason.map(m=>cnorm(m).c).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'it'));
+  if(ARCHF.c&&!champs.includes(ARCHF.c))ARCHF.c='';
+  const sub=bySeason.filter(m=>!ARCHF.c||cnorm(m).c===ARCHF.c);
   const teams=archTeamStats(sub),sel=$('stTeamSel'),cur=sel?sel.value:'';
   const opt=(arr,v)=>arr.map(x=>`<option${x===v?' selected':''}>${esc(x)}</option>`).join('');
-  const pens=penalties();
+  const pens=penalties().filter(penVisible);
   const op=(k,d)=>(('st:'+k) in GOPEN?GOPEN['st:'+k]:!!d)?' open':'';
   const sec=(k,t,d,inner)=>`<details class="agroup" data-g="st:${k}"${op(k,d)}><summary><b>${t}</b></summary>${inner}</details>`;
-  box.innerHTML=`<div class="grid3"><div><label for="fChamp">Campionato</label><select id="fChamp"><option value="">Tutti</option>${opt(champs,ARCHF.c)}</select></div><div><label for="fSeason">Stagione</label><select id="fSeason"><option value="">Tutte</option>${opt(seasons,ARCHF.s)}</select></div><div><label for="ptsWin">Punti per la vittoria</label><select id="ptsWin"><option value="2"${ptsWin()===2?' selected':''}>2 punti</option><option value="3"${ptsWin()===3?' selected':''}>3 punti</option></select></div></div>
+  box.innerHTML=`<div class="grid3"><div><label for="fChamp">Campionato</label><select id="fChamp"><option value="">Tutti</option>${opt(champs,ARCHF.c)}</select></div><div><label for="fSeason">Stagione</label><select id="fSeason"><option value="">Stagione in corso</option>${anyClosed?`<option value="*"${ARCHF.s==='*'?' selected':''}>Tutte le stagioni</option>`:''}${opt(seasons,ARCHF.s)}</select></div><div><label for="ptsWin">Punti per la vittoria</label><select id="ptsWin"><option value="2"${ptsWin()===2?' selected':''}>2 punti</option><option value="3"${ptsWin()===3?' selected':''}>3 punti</option></select></div></div>
   <p class="small">${sub.length} partite considerate.</p>
   ${sec('teams','Classifica squadre',true,`<div class="rank-head"><span></span><button class="secondary mini" data-prt="teams">PDF / Stampa</button></div><div class="table-wrap" data-key="teams">${teamRankHTML(sub)}</div>`)}
   ${sec('games','Elenco partite',false,(()=>{const cl=gamesChamps(sub,GLT);if(GLC&&!cl.includes(GLC))GLC='';
@@ -1668,7 +1728,7 @@ function renderArchStats(list){
   $('ptsWin').onchange=e=>{try{localStorage.setItem('handball_ptswin',e.target.value);}catch{}re();};
   $('sancType').onchange=e=>{sancType=e.target.value;SORTS.sanc=null;re();};
   $('penAdd').onclick=()=>{const tk=$('penTeam').value;if(!tk)return;const pts=Math.max(1,Math.min(50,Number($('penPts').value)||1));const t=teams.find(r=>r.name.toLocaleLowerCase('it')===tk);
-    const a=penalties();a.push({id:uid(),tk,name:t?t.name:tk,pts,note:$('penNote').value.trim(),champ:ARCHF.c,season:ARCHF.s});store.set(PEN_KEY,a);re();};
+    const a=penalties();a.push({id:uid(),tk,name:t?t.name:tk,pts,note:$('penNote').value.trim(),champ:ARCHF.c,season:ARCHF.s==='*'?'':ARCHF.s});store.set(PEN_KEY,a);re();};
   $('alAdd').onclick=()=>{const f=$('alFrom').value,t=$('alTo').value;if(!f||!t||f.toLocaleLowerCase('it')===t.toLocaleLowerCase('it')){toast('Scegli due nomi diversi.',true);return;}
     if(tcanon(t).toLocaleLowerCase('it')===f.toLocaleLowerCase('it')){toast('Unione circolare non consentita.',true);return;}
     const al=aliases();al[f.toLocaleLowerCase('it')]=t;store.set(ALIAS_KEY,al);re();};
