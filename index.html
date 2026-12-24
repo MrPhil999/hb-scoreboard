@@ -1351,7 +1351,7 @@ else updateMatchUI();
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist();}catch{}
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
 $('reopenBtn').onclick=()=>{if(mode!=='review')return;const id=reviewId;match=null;mode='idle';reviewId=null;if(loadLiveFromStorage()){}reopenArchive(id);};
-const APP_VERSION='v50';
+const APP_VERSION='v51';
 $('appVer').textContent=APP_VERSION;
 
 /* blocca / sblocca il tabellone in alto (scelta ricordata) */
@@ -1648,11 +1648,21 @@ function gamesHTML(sub,tk,gc,so){
   return '<div class="glist">'+rows.map(r=>{const i=r.m.info||{};
     return `<div class="grow"><div class="g1"><span>${fdIso(r.iso)}${i.number?' · gara '+esc(i.number):''}</span>${r.es?`<span class="esito es${r.es}">${r.es}</span>`:''}</div><div class="g2"><span class="ga">${esc(r.m.teams.A.name)}</span><b class="gs">${r.a} – ${r.b}</b><span class="gb">${esc(r.m.teams.B.name)}</span></div>${i.place?`<div class="g3">${esc(i.place)}</div>`:''}</div>`;}).join('')+'</div>';
 }
-function gamesPrintHTML(sub,tk,gc,so){
-  const rows=gamesRows(sub,tk,gc,so);
+function gamesPrintInfo(sub,tk,gc){
+  const rows=gamesRows(sub,tk,gc,'da');
+  const cs=[...new Set(rows.map(r=>cnorm(r.m).c).filter(Boolean))],ss=[...new Set(rows.map(r=>seasonOf(r.m)).filter(Boolean))];
+  return {rows,cs,ss,oneChamp:cs.length<=1};
+}
+function gamesPrintHTML(sub,tk,gc){
+  const {rows,oneChamp}=gamesPrintInfo(sub,tk,gc);
   if(!rows.length)return '<p class="small">Nessuna partita.</p>';
-  return `<table class="event-table"><thead><tr><th>Data</th><th>N° gara</th><th>Squadra A</th><th>Ris.</th><th>Squadra B</th><th>Luogo</th><th>Campionato</th>${tk?'<th>Esito</th>':''}</tr></thead><tbody>`+
-    rows.map(r=>`<tr><td>${fdIso(r.iso)}</td><td>${esc((r.m.info&&r.m.info.number)||'')}</td><td>${esc(r.m.teams.A.name)}</td><td><b>${r.a} – ${r.b}</b></td><td>${esc(r.m.teams.B.name)}</td><td>${esc((r.m.info&&r.m.info.place)||'')}</td><td>${esc(gcLabel(gcKey(r.m)))}</td>${tk?`<td>${r.es}</td>`:''}</tr>`).join('')+'</tbody></table>';
+  const isT=(m,t)=>tk&&tcanon(m.teams[t].name).toLocaleLowerCase('it')===tk;
+  const nm=(m,t)=>isT(m,t)?`<b>${esc(m.teams[t].name)}</b>`:esc(m.teams[t].name);
+  let body=rows.map(r=>`<tr><td class="nw">${fdIso(r.iso)}</td><td class="nw">${esc((r.m.info&&r.m.info.number)||'')}</td><td>${nm(r.m,'A')}</td><td class="nw c"><b>${r.a} – ${r.b}</b></td><td>${nm(r.m,'B')}</td><td>${esc((r.m.info&&r.m.info.place)||'')}</td>${oneChamp?'':`<td>${esc(cnorm(r.m).c)}</td>`}${tk?`<td class="es es${r.es}">${r.es}</td>`:''}</tr>`).join('');
+  let sum='';
+  if(tk){let v=0,n=0,p=0,gf=0,gs=0;rows.forEach(r=>{const home=isT(r.m,'A'),my=home?r.a:r.b,op=home?r.b:r.a;gf+=my;gs+=op;if(r.es==='V')v++;else if(r.es==='P')p++;else n++;});
+    sum=`<p class="sum"><b>Riepilogo:</b> ${rows.length} partite &nbsp;•&nbsp; ${v} vinte, ${n} pareggiate, ${p} perse &nbsp;•&nbsp; gol fatti ${gf}, gol subiti ${gs} (differenza ${gf-gs>0?'+':''}${gf-gs})</p>`;}
+  return `<table class="event-table"><thead><tr><th>Data</th><th>N° gara</th><th>Squadra A</th><th>Ris.</th><th>Squadra B</th><th>Luogo</th>${oneChamp?'':'<th>Campionato</th>'}${tk?'<th>Esito</th>':''}</tr></thead><tbody>${body}</tbody></table>${sum}`;
 }
 const SANC={'':'Tutte le sanzioni',y:'Cartellini gialli',x:"Esclusioni 2'",r:'Cartellini rossi (squalifiche)',b:'Cartellini blu'};
 function sancHTML(sub,type){
@@ -1662,10 +1672,10 @@ function sancHTML(sub,type){
   const pos=rankPos(rows,val);
   return `<table class="event-table"><thead><tr><th>#</th><th>Giocatore</th><th>Squadra</th><th>${type?esc(SANC[type]):'Totale'}</th>${type?'':'<th>Gialli</th><th>2\'</th><th>Rossi</th><th>Blu</th>'}</tr></thead><tbody>`+rows.map((r,i)=>`<tr><td>${pos[i]}</td><td>${esc(r.name)}</td><td>${esc(r.team)}</td><td><b>${val(r)}</b></td>${type?'':`<td>${r.y}</td><td>${r.x}</td><td>${r.r}</td><td>${r.b}</td>`}</tr>`).join('')+'</tbody></table>';
 }
-function printTable(title,html,land){
+function printTable(title,html,land,subTxt){
   const w=window.open('','_blank');if(!w){toast('Consenti i popup per creare il PDF.',true);return;}
-  const sub=[ARCHF.c||'Tutti i campionati',ARCHF.s==='*'?'Tutte le stagioni':ARCHF.s||'Stagione in corso'].join(' • ');
-  w.document.write(`<html lang="it"><head><meta charset="utf-8"><title>${esc(title)}</title><style>@page{size:A4 ${land?'landscape':'portrait'};margin:12mm}body{font:12px Arial,sans-serif;color:#173b67;margin:0}h1{font-size:20px;margin:6px 0 2px}p.s{margin:0 0 10px;color:#55718f}table{border-collapse:collapse;width:100%}th,td{border:1px solid #9fb3c8;padding:4px 6px;text-align:left}th{background:#dfe8f2}tr:nth-child(even) td{background:#f5f8fb}.small{font-size:10px;color:#55718f}@media print{.bar{display:none!important}body{print-color-adjust:exact;-webkit-print-color-adjust:exact}}.bar{position:sticky;top:0;display:flex;gap:10px;padding:10px;margin:0 0 10px;background:#0b1f33}.bar button{font:600 16px Arial;min-height:44px;padding:0 16px;border-radius:10px;border:0}.bar .p{background:#c6f26b}</style></head><body><div class="bar"><button onclick="back()">← Torna all'app</button><button class="p" onclick="window.print()">Stampa / PDF</button></div><h1>${esc(title)}</h1><p class="s">${esc(sub)} • generata il ${new Date().toLocaleDateString('it-IT')}</p>${html}<script>function back(){window.close();setTimeout(function(){if(history.length>1)history.back();else location.href=location.origin+location.pathname.replace(/[^/]*$/,'')},250)}window.onload=()=>setTimeout(()=>window.print(),300)<\/script></body></html>`);
+  const sub=subTxt||[ARCHF.c||'Tutti i campionati',ARCHF.s==='*'?'Tutte le stagioni':ARCHF.s||'Stagione in corso'].join(' • ');
+  w.document.write(`<html lang="it"><head><meta charset="utf-8"><title>${esc(title)}</title><style>@page{size:A4 ${land?'landscape':'portrait'};margin:12mm}body{font:12px Arial,sans-serif;color:#173b67;margin:0}h1{font-size:20px;margin:6px 0 2px}p.s{margin:0 0 10px;color:#55718f}table{border-collapse:collapse;width:100%}th,td{border:1px solid #9fb3c8;padding:4px 6px;text-align:left}td.nw,th{white-space:nowrap}td.c{text-align:center}td.es{text-align:center;font-weight:700}td.esV{background:#d6f0de!important;color:#1b6b3a}td.esN{background:#e6e9ee!important;color:#44546a}td.esP{background:#f8d9d6!important;color:#9a2d27}p.sum{margin:12px 0 0;font-size:13px}th{background:#dfe8f2}tr:nth-child(even) td{background:#f5f8fb}.small{font-size:10px;color:#55718f}@media print{.bar{display:none!important}body{print-color-adjust:exact;-webkit-print-color-adjust:exact}}.bar{position:sticky;top:0;display:flex;gap:10px;padding:10px;margin:0 0 10px;background:#0b1f33}.bar button{font:600 16px Arial;min-height:44px;padding:0 16px;border-radius:10px;border:0}.bar .p{background:#c6f26b}</style></head><body><div class="bar"><button onclick="back()">← Torna all'app</button><button class="p" onclick="window.print()">Stampa / PDF</button></div><h1>${esc(title)}</h1><p class="s">${esc(sub)} • generata il ${new Date().toLocaleDateString('it-IT')}</p>${html}<script>function back(){window.close();setTimeout(function(){if(history.length>1)history.back();else location.href=location.origin+location.pathname.replace(/[^/]*$/,'')},250)}window.onload=()=>setTimeout(()=>window.print(),300)<\/script></body></html>`);
   w.document.close();
 }
 let sancType='';
@@ -1735,9 +1745,15 @@ function renderArchStats(list){
   box.querySelectorAll('[data-aldel]').forEach(b=>b.onclick=()=>{const al=aliases();delete al[b.dataset.aldel];store.set(ALIAS_KEY,al);re();});
   box.querySelectorAll('[data-pendel]').forEach(b=>b.onclick=()=>{if(confirm('Eliminare questa penalità?')){store.set(PEN_KEY,penalties().filter(e=>e.id!==b.dataset.pendel));re();}});
   box.querySelectorAll('[data-prt]').forEach(b=>b.onclick=()=>{const k=b.dataset.prt;
-    const W=box.querySelector('.table-wrap[data-key="'+k+'"]'),h=k==='games'?gamesPrintHTML(sub,GLT,GLC,GLS):(W?W.innerHTML:'');
-    const gt=GLT?(teams.find(r=>r.name.toLocaleLowerCase('it')===GLT)||{}).name:'';
-    printTable(k==='teams'?'Classifica squadre':k==='scorers'?'Classifica marcatori':k==='games'?'Elenco partite'+(gt?' – '+gt:'')+(GLC?' – '+gcLabel(GLC):''):'Classifica sanzioni – '+SANC[sancType],h,k==='games');});
+    if(k==='games'){
+      const gt=GLT?(teams.find(r=>r.name.toLocaleLowerCase('it')===GLT)||{}).name:'',inf=gamesPrintInfo(sub,GLT,GLC);
+      const parts=[gt||'Tutte le squadre'];if(inf.cs.length===1)parts.push(inf.cs[0]);
+      const sea=inf.ss.length===1?inf.ss[0]:(inf.ss.length>1?'Stagioni '+inf.ss.join(', '):'');
+      const sub2=[inf.cs.length>1?'Più campionati':'',sea].filter(Boolean).join(' • ');
+      printTable('Elenco partite – '+parts.join(' – '),gamesPrintHTML(sub,GLT,GLC),true,sub2||' ');
+      return;}
+    const W=box.querySelector('.table-wrap[data-key="'+k+'"]'),h=W?W.innerHTML:'';
+    printTable(k==='teams'?'Classifica squadre':k==='scorers'?'Classifica marcatori':'Classifica sanzioni – '+SANC[sancType],h,false);});
   const draw=()=>{
     const k=$('stTeamSel').value,out=$('stPlayers');if(!k){out.innerHTML='';return;}
     const ps=archPlayerStats(sub,k);
