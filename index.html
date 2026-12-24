@@ -1351,7 +1351,7 @@ else updateMatchUI();
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist();}catch{}
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
 $('reopenBtn').onclick=()=>{if(mode!=='review')return;const id=reviewId;match=null;mode='idle';reviewId=null;if(loadLiveFromStorage()){}reopenArchive(id);};
-const APP_VERSION='v51';
+const APP_VERSION='v52';
 $('appVer').textContent=APP_VERSION;
 
 /* blocca / sblocca il tabellone in alto (scelta ricordata) */
@@ -1675,7 +1675,7 @@ function sancHTML(sub,type){
 function printTable(title,html,land,subTxt){
   const w=window.open('','_blank');if(!w){toast('Consenti i popup per creare il PDF.',true);return;}
   const sub=subTxt||[ARCHF.c||'Tutti i campionati',ARCHF.s==='*'?'Tutte le stagioni':ARCHF.s||'Stagione in corso'].join(' • ');
-  w.document.write(`<html lang="it"><head><meta charset="utf-8"><title>${esc(title)}</title><style>@page{size:A4 ${land?'landscape':'portrait'};margin:12mm}body{font:12px Arial,sans-serif;color:#173b67;margin:0}h1{font-size:20px;margin:6px 0 2px}p.s{margin:0 0 10px;color:#55718f}table{border-collapse:collapse;width:100%}th,td{border:1px solid #9fb3c8;padding:4px 6px;text-align:left}td.nw,th{white-space:nowrap}td.c{text-align:center}td.es{text-align:center;font-weight:700}td.esV{background:#d6f0de!important;color:#1b6b3a}td.esN{background:#e6e9ee!important;color:#44546a}td.esP{background:#f8d9d6!important;color:#9a2d27}p.sum{margin:12px 0 0;font-size:13px}th{background:#dfe8f2}tr:nth-child(even) td{background:#f5f8fb}.small{font-size:10px;color:#55718f}@media print{.bar{display:none!important}body{print-color-adjust:exact;-webkit-print-color-adjust:exact}}.bar{position:sticky;top:0;display:flex;gap:10px;padding:10px;margin:0 0 10px;background:#0b1f33}.bar button{font:600 16px Arial;min-height:44px;padding:0 16px;border-radius:10px;border:0}.bar .p{background:#c6f26b}</style></head><body><div class="bar"><button onclick="back()">← Torna all'app</button><button class="p" onclick="window.print()">Stampa / PDF</button></div><h1>${esc(title)}</h1><p class="s">${esc(sub)} • generata il ${new Date().toLocaleDateString('it-IT')}</p>${html}<script>function back(){window.close();setTimeout(function(){if(history.length>1)history.back();else location.href=location.origin+location.pathname.replace(/[^/]*$/,'')},250)}window.onload=()=>setTimeout(()=>window.print(),300)<\/script></body></html>`);
+  w.document.write(`<html lang="it"><head><meta charset="utf-8"><title>${esc(title)}</title><style>@page{size:A4 ${land?'landscape':'portrait'};margin:12mm}body{font:12px Arial,sans-serif;color:#173b67;margin:0}h1{font-size:20px;margin:6px 0 2px}p.s{margin:0 0 10px;color:#55718f}table{border-collapse:collapse;width:100%}th,td{border:1px solid #9fb3c8;padding:4px 6px;text-align:left}td.nw,th{white-space:nowrap}td.c{text-align:center}td.es{text-align:center;font-weight:700}td.esV{background:#d6f0de!important;color:#1b6b3a}td.esN{background:#e6e9ee!important;color:#44546a}td.esP{background:#f8d9d6!important;color:#9a2d27}p.sum{margin:12px 0 0;font-size:13px}tfoot td{font-weight:700;background:#dfe8f2!important}th{background:#dfe8f2}tr:nth-child(even) td{background:#f5f8fb}.small{font-size:10px;color:#55718f}@media print{.bar{display:none!important}body{print-color-adjust:exact;-webkit-print-color-adjust:exact}}.bar{position:sticky;top:0;display:flex;gap:10px;padding:10px;margin:0 0 10px;background:#0b1f33}.bar button{font:600 16px Arial;min-height:44px;padding:0 16px;border-radius:10px;border:0}.bar .p{background:#c6f26b}</style></head><body><div class="bar"><button onclick="back()">← Torna all'app</button><button class="p" onclick="window.print()">Stampa / PDF</button></div><h1>${esc(title)}</h1><p class="s">${esc(sub)} • generata il ${new Date().toLocaleDateString('it-IT')}</p>${html}<script>function back(){window.close();setTimeout(function(){if(history.length>1)history.back();else location.href=location.origin+location.pathname.replace(/[^/]*$/,'')},250)}window.onload=()=>setTimeout(()=>window.print(),300)<\/script></body></html>`);
   w.document.close();
 }
 let sancType='';
@@ -1757,8 +1757,12 @@ function renderArchStats(list){
   const draw=()=>{
     const k=$('stTeamSel').value,out=$('stPlayers');if(!k){out.innerHTML='';return;}
     const ps=archPlayerStats(sub,k);
-    out.innerHTML=`<div class="table-wrap"><table class="event-table"><thead><tr><th>Giocatore</th><th>Partite</th><th>Gol</th><th>Gialli</th><th>2'</th><th>Rossi</th><th>Blu</th></tr></thead><tbody>`+ps.map(r=>`<tr><td>${esc(r.name)}</td><td>${r.p}</td><td>${r.g}</td><td>${r.y}</td><td>${r.x}</td><td>${r.r}</td><td>${r.b}</td></tr>`).join('')+`</tbody></table></div>`;
+    const tot=ps.reduce((a,r)=>({g:a.g+r.g,y:a.y+r.y,x:a.x+r.x,r:a.r+r.r,b:a.b+r.b}),{g:0,y:0,x:0,r:0,b:0});
+    out.innerHTML=`<div class="rank-head"><span class="small">${ps.length} giocatori</span><button class="secondary mini" id="prtPlayers">PDF / Stampa</button></div><div class="table-wrap"><table class="event-table"><thead><tr><th>Giocatore</th><th>Partite</th><th>Gol</th><th>Gialli</th><th>2'</th><th>Rossi</th><th>Blu</th></tr></thead><tbody>`+ps.map(r=>`<tr><td>${esc(r.name)}</td><td>${r.p}</td><td>${r.g}</td><td>${r.y}</td><td>${r.x}</td><td>${r.r}</td><td>${r.b}</td></tr>`).join('')+`</tbody><tfoot><tr><td><b>Totale squadra</b></td><td></td><td><b>${tot.g}</b></td><td>${tot.y}</td><td>${tot.x}</td><td>${tot.r}</td><td>${tot.b}</td></tr></tfoot></table></div>`;
     makeSortable(out.querySelector('.table-wrap'),'players');
+    $('prtPlayers').onclick=()=>{const t=teams.find(r=>r.name.toLocaleLowerCase('it')===k),n=sub.filter(m=>['A','B'].some(x=>tcanon(m.teams[x].name).toLocaleLowerCase('it')===k)).length;
+      const bits=[ARCHF.c||'',ARCHF.s==='*'?'Tutte le stagioni':ARCHF.s||(sub.map(seasonOf).find(Boolean)||'Stagione in corso'),n+' partite considerate'].filter(Boolean);
+      printTable('Statistiche giocatori – '+(t?t.name:k),out.querySelector('.table-wrap').innerHTML,false,bits.join(' • '));};
   };
   $('stTeamSel').onchange=draw;draw();
 }
