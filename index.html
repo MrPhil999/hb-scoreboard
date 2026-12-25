@@ -1119,15 +1119,15 @@ function renderArchive(){
   const vis=q?list.filter(m=>archHay(m).includes(q)):list;
   $('archCount').textContent=q?`${vis.length} di ${list.length} partite`:`${list.length} partite`;
   renderArchStats(everything);
-  const cardOf=m=>{migrate(m);if(m.statsOnly)return `<div class="event-card" style="margin:10px 0"><h3>${esc(m.teams.A.name)} <span style="color:var(--lime)">${finalOf(m,'A')} – ${finalOf(m,'B')}</span> ${esc(m.teams.B.name)} <span class="badge-off">da referto ufficiale</span></h3><p class="small">${new Date(m.date).toLocaleDateString('it-IT')}${m.championship?' • '+esc(m.championship):''}${m.info&&m.info.number?' • gara n. '+esc(m.info.number):''} • solo statistiche</p><div class="actions left"><button class="danger" data-del="${m.id}">Elimina</button></div></div>`;return `<div class="event-card" style="margin:10px 0"><h3>${esc(m.teams.A.name)} <span style="color:var(--lime)">${finalOf(m,'A')} – ${finalOf(m,'B')}</span> ${esc(m.teams.B.name)}</h3><p class="small">${new Date(m.date).toLocaleString('it-IT')}${m.championship?' • '+esc(m.championship):''} • ${m.events.length} eventi</p><div class="actions left"><button class="secondary" data-open="${m.id}">Apri / modifica referto</button><button class="primary" data-reopen="${m.id}">Riapri e continua</button><button class="secondary" data-csv="${m.id}">CSV</button><button class="secondary" data-pdf="${m.id}">PDF</button><button class="secondary" data-share="${m.id}">Condividi</button><button class="danger" data-del="${m.id}">Elimina</button></div></div>`;};
+  const cardOf=m=>{migrate(m);if(m.statsOnly)return `<div class="event-card" style="margin:10px 0"><h3>${esc(m.teams.A.name)} <span style="color:var(--lime)">${finalOf(m,'A')} – ${finalOf(m,'B')}</span> ${esc(m.teams.B.name)} <span class="badge-off">da referto ufficiale</span></h3><p class="small">${new Date(m.date).toLocaleDateString('it-IT')}${m.championship?' • '+esc(m.championship):''}${m.info&&m.info.number?' • gara n. '+esc(m.info.number):''} • solo statistiche</p><div class="actions left">${refBtn(m)}<button class="danger" data-del="${m.id}">Elimina</button></div></div>`;return `<div class="event-card" style="margin:10px 0"><h3>${esc(m.teams.A.name)} <span style="color:var(--lime)">${finalOf(m,'A')} – ${finalOf(m,'B')}</span> ${esc(m.teams.B.name)}</h3><p class="small">${new Date(m.date).toLocaleString('it-IT')}${m.championship?' • '+esc(m.championship):''} • ${m.events.length} eventi</p><div class="actions left"><button class="secondary" data-open="${m.id}">Apri / modifica referto</button><button class="primary" data-reopen="${m.id}">Riapri e continua</button><button class="secondary" data-csv="${m.id}">CSV</button><button class="secondary" data-pdf="${m.id}">PDF</button><button class="secondary" data-share="${m.id}">Condividi</button><button class="danger" data-del="${m.id}">Elimina</button></div></div>`;};
   const appL=vis.filter(m=>!m.statsOnly),offL=vis.filter(m=>m.statsOnly),isOpen=(k,d)=>q?true:(k in GOPEN?GOPEN[k]:d);
-  const rowOf=m=>`<div class="orow"><span class="small">${esc(new Date(m.date).toLocaleDateString('it-IT'))}</span><span>${esc(m.teams.A.name)} <b>${finalOf(m,'A')}–${finalOf(m,'B')}</b> ${esc(m.teams.B.name)}${m.info&&m.info.number?' <span class="small">· gara '+esc(m.info.number)+'</span>':''}</span><button class="danger mini" data-del="${m.id}" aria-label="Elimina">✕</button></div>`;
+  const rowOf=m=>`<div class="orow"><span class="small">${esc(new Date(m.date).toLocaleDateString('it-IT'))}</span><span>${esc(m.teams.A.name)} <b>${finalOf(m,'A')}–${finalOf(m,'B')}</b> ${esc(m.teams.B.name)}${m.info&&m.info.number?' <span class="small">· gara '+esc(m.info.number)+'</span>':''}</span>${refBtn(m)}<button class="danger mini" data-del="${m.id}" aria-label="Elimina">✕</button></div>`;
   const grp={};offL.forEach(m=>{const nn=cnorm(m),k=((nn.c||'Senza campionato')+(nn.s?' • '+nn.s:''));(grp[k]=grp[k]||[]).push(m);});
   let html='';
   if(appL.length)html+=`<details class="agroup" data-g="app"${isOpen('app',true)?' open':''}><summary><b>Partite registrate con l'app</b> <span class="small">(${appL.length})</span></summary>${appL.map(cardOf).join('')}</details>`;
   if(offL.length)html+=`<details class="agroup" data-g="off"${isOpen('off',false)?' open':''}><summary><b>Da referti ufficiali</b> <span class="small">(${offL.length} • solo statistiche)</span></summary>${Object.keys(grp).sort((x,y)=>x.localeCompare(y,'it')).map(k=>`<details class="agroup sub" data-g="off:${esc(k)}"${isOpen('off:'+k,false)?' open':''}><summary>${esc(k)} <span class="small">(${grp[k].length})</span></summary>${grp[k].map(rowOf).join('')}</details>`).join('')}</details>`;
   const pv=q?past.filter(m=>archHay(m).includes(q)):past,pg={};pv.forEach(m=>{(pg[m.closed]=pg[m.closed]||[]).push(m);});
-  const prow=m=>`<div class="orow"><span class="small">${esc(new Date(m.date).toLocaleDateString('it-IT'))}</span><span>${esc(m.teams.A.name)} <b>${finalOf(m,'A')}–${finalOf(m,'B')}</b> ${esc(m.teams.B.name)}${m.info&&m.info.number?' <span class="small">· gara '+esc(m.info.number)+'</span>':''}</span></div>`;
+  const prow=m=>`<div class="orow"><span class="small">${esc(new Date(m.date).toLocaleDateString('it-IT'))}</span><span>${esc(m.teams.A.name)} <b>${finalOf(m,'A')}–${finalOf(m,'B')}</b> ${esc(m.teams.B.name)}${m.info&&m.info.number?' <span class="small">· gara '+esc(m.info.number)+'</span>':''}</span>${refBtn(m)}</div>`;
   if(pv.length)html+=`<details class="agroup" data-g="past"${isOpen('past',false)?' open':''}><summary><b>Stagioni passate</b> <span class="small">(${pv.length} partite)</span></summary>${Object.keys(pg).sort((x,y)=>y.localeCompare(x,'it')).map(k=>`<details class="agroup sub" data-g="past:${esc(k)}"${isOpen('past:'+k,false)?' open':''}><summary>${esc(k)} <span class="small">(${pg[k].length})</span></summary><div class="actions left"><button class="secondary mini" data-restore="${esc(k)}">↩ Ripristina stagione</button><button class="secondary mini" data-seasoncsv="${esc(k)}">⬇ CSV stagione</button></div>${pg[k].map(prow).join('')}</details>`).join('')}</details>`;
   $('archiveList').innerHTML=html||`<p class="small">${q?'Nessuna partita corrisponde alla ricerca.':'Nessuna partita nella stagione in corso.'}</p>`;
 }
@@ -1135,6 +1135,7 @@ const GOPEN={};
 document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.dataset&&d.dataset.g&&(d.dataset.g.indexOf('st:')===0||!(($('archSearch')||{}).value||'').trim()))GOPEN[d.dataset.g]=d.open;},true);
 $('archiveList').addEventListener('click',ev=>{
   const b=ev.target.closest('button');if(!b)return;
+  if(b.dataset.refpdf){openRefPdf(b.dataset.refpdf);return;}
   if(b.dataset.restore){restoreSeason(b.dataset.restore);return;}
   if(b.dataset.seasoncsv){const nm=b.dataset.seasoncsv;download(`Riepilogo_Stagione_${seasonFile(nm)}.csv`,seasonCSV(archives().filter(m=>m.closed===nm),nm),'text/csv;charset=utf-8');return;}
   const id=Number(b.dataset.open||b.dataset.reopen||b.dataset.csv||b.dataset.pdf||b.dataset.del||b.dataset.share);
@@ -1162,7 +1163,7 @@ function reopenArchive(id,skipConfirm){
   updateMatchUI();switchTab('match');
   toast('Referto riaperto: il cronometro è in pausa, riprendilo quando serve.',false,5000);
 }
-function deleteArchive(id){if(confirm('Eliminare questa partita archiviata?')){store.set('handball_archive',archives().filter(m=>m.id!==id));renderArchive();}}
+function deleteArchive(id){if(confirm('Eliminare questa partita archiviata?')){store.set('handball_archive',archives().filter(m=>m.id!==id));pdfDel(id);renderArchive();}}
 $('finishMatch').onclick=()=>{
   if(!match)return;
   if(mode==='review'){
@@ -1180,10 +1181,43 @@ $('finishMatch').onclick=()=>{
 };
 
 /* ============ backup ============ */
+/* ============ copie dei referti ufficiali (IndexedDB) ============ */
+let _idb=null;
+function idbOpen(){
+  if(_idb)return _idb;
+  _idb=new Promise((res,rej)=>{try{const r=indexedDB.open('handball_files',1);r.onupgradeneeded=()=>r.result.createObjectStore('pdfs');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);}catch(e){rej(e);}});
+  _idb.catch(()=>{_idb=null;});return _idb;
+}
+async function idbDo(mode,fn){const db=await idbOpen();return new Promise((res,rej)=>{const tx=db.transaction('pdfs',mode),st=tx.objectStore('pdfs'),rq=fn(st);tx.oncomplete=()=>res(rq&&rq.result);tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error);});}
+const pdfPut=(id,blob)=>idbDo('readwrite',st=>st.put(blob,String(id)));
+const pdfGet=id=>idbDo('readonly',st=>st.get(String(id)));
+const pdfDel=id=>idbDo('readwrite',st=>st.delete(String(id))).catch(()=>{});
+const blobToB64=b=>new Promise((res,rej)=>{const f=new FileReader();f.onload=()=>res(String(f.result).split(',')[1]||'');f.onerror=rej;f.readAsDataURL(b);});
+const b64ToBlob=t=>{const bin=atob(t),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new Blob([u],{type:'application/pdf'});};
+async function attachPdfs(obj){
+  const pdfs={};
+  for(const m of obj.archive){if(!m.pdf)continue;try{const b=await pdfGet(m.id);if(b)pdfs[m.id]=await blobToB64(b);}catch{}}
+  if(Object.keys(pdfs).length)obj.pdfs=pdfs;return obj;
+}
+async function openRefPdf(id){
+  const w=window.open('','_blank');
+  try{
+    const b=await pdfGet(id);
+    if(!b){if(w)w.close();toast('Copia del referto non trovata su questo dispositivo (importa di nuovo il PDF o ripristina un backup che lo contiene).',true,7000);return;}
+    const url=URL.createObjectURL(b);
+    if(w)w.location.href=url;else download(`referto-${id}.pdf`,b,'application/pdf');
+    setTimeout(()=>URL.revokeObjectURL(url),120000);
+  }catch{if(w)w.close();toast('Impossibile aprire il referto.',true);}
+}
+const refBtn=m=>m.pdf?`<button class="secondary mini" data-refpdf="${m.id}" aria-label="Apri referto ufficiale">📄 Referto</button>`:'';
 function download(name,content,type){const blob=new Blob([content],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);}
-function doBackupExport(auto,fname,season){
+function backupObj(season){
   const live=(mode==='live'&&match)?{v:2,match,clock:{period:clock.period,phase:clock.phase,elapsedMs:elapsedMs()}}:store.get('handball_live');
-  download(fname||`handball-backup-${todayISO()}.json`,JSON.stringify({app:'handball-scorecard',version:2,exported:new Date().toISOString(),...(season?{stagione:season}:{}),live:live||null,archive:archives(),penalties:penalties(),aliases:aliases()},null,1),'application/json');
+  return {app:'handball-scorecard',version:2,exported:new Date().toISOString(),...(season?{stagione:season}:{}),live:live||null,archive:archives(),penalties:penalties(),aliases:aliases()};
+}
+function doBackupExport(auto,fname,season){
+  const obj=backupObj(season);
+  attachPdfs(obj).catch(()=>obj).then(o=>download(fname||`handball-backup-${todayISO()}.json`,JSON.stringify(o,null,1),'application/json'));
   const ids=archives().map(m=>m.id);
   try{localStorage.setItem('handball_last_backup',JSON.stringify({t:Date.now(),ids}));localStorage.removeItem('handball_backup_snooze');}catch{}
   renderBackupBanner();
@@ -1217,6 +1251,7 @@ $('backupImport').onchange=async e=>{
     const have=new Set(archives().map(m=>m.id)),add=d.archive.filter(m=>m&&m.id&&m.teams&&!have.has(m.id)).map(migrate);
     if(add.length)store.set('handball_archive',[...add,...archives()].sort((a,b)=>String(b.date).localeCompare(String(a.date))));
     if(Array.isArray(d.penalties)&&d.penalties.length){const have=new Set(penalties().map(e=>e.id));const np=d.penalties.filter(e=>e&&e.id&&!have.has(e.id));if(np.length)store.set(PEN_KEY,[...penalties(),...np]);}
+    if(d.pdfs&&typeof d.pdfs==='object'){for(const k of Object.keys(d.pdfs)){try{await pdfPut(k,b64ToBlob(d.pdfs[k]));}catch{}}}
     if(d.aliases&&typeof d.aliases==='object'&&!Array.isArray(d.aliases))store.set(ALIAS_KEY,{...d.aliases,...aliases()});
     let msg=`Backup importato: ${add.length} partite aggiunte, ${d.archive.length-add.length} già presenti.`;
     if(d.live&&d.live.match&&!store.get('handball_live')&&mode!=='live'){store.set('handball_live',d.live);msg+=' Ripristinata anche la partita in corso.';}
@@ -1351,7 +1386,7 @@ else updateMatchUI();
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist();}catch{}
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
 $('reopenBtn').onclick=()=>{if(mode!=='review')return;const id=reviewId;match=null;mode='idle';reviewId=null;if(loadLiveFromStorage()){}reopenArchive(id);};
-const APP_VERSION='v52';
+const APP_VERSION='v53';
 $('appVer').textContent=APP_VERSION;
 
 /* blocca / sblocca il tabellone in alto (scelta ricordata) */
@@ -1497,8 +1532,8 @@ function shareArchived(id){
   shareFile(`handball-${safeName(m)}.csv`,makeCSV(m),'text/csv','Referto '+safeName(m));
 }
 $('backupShare').onclick=()=>{
-  const live=(mode==='live'&&match)?{v:2,match,clock:{period:clock.period,phase:clock.phase,elapsedMs:elapsedMs()}}:store.get('handball_live');
-  shareFile(`handball-backup-${todayISO()}.json`,JSON.stringify({app:'handball-scorecard',version:2,exported:new Date().toISOString(),live:live||null,archive:archives(),penalties:penalties(),aliases:aliases()},null,1),'application/json','Backup HandballScorecard');
+  const obj=backupObj();
+  attachPdfs(obj).catch(()=>obj).then(o=>shareFile(`handball-backup-${todayISO()}.json`,JSON.stringify(o,null,1),'application/json','Backup HandballScorecard'));
   try{localStorage.setItem('handball_last_backup',JSON.stringify({t:Date.now(),ids:archives().map(m=>m.id)}));localStorage.removeItem('handball_backup_snooze');}catch{}
   renderBackupBanner();
 };
@@ -1646,7 +1681,7 @@ function gamesHTML(sub,tk,gc,so){
   const rows=gamesRows(sub,tk,gc,so);
   if(!rows.length)return '<p class="small">Nessuna partita.</p>';
   return '<div class="glist">'+rows.map(r=>{const i=r.m.info||{};
-    return `<div class="grow"><div class="g1"><span>${fdIso(r.iso)}${i.number?' · gara '+esc(i.number):''}</span>${r.es?`<span class="esito es${r.es}">${r.es}</span>`:''}</div><div class="g2"><span class="ga">${esc(r.m.teams.A.name)}</span><b class="gs">${r.a} – ${r.b}</b><span class="gb">${esc(r.m.teams.B.name)}</span></div>${i.place?`<div class="g3">${esc(i.place)}</div>`:''}</div>`;}).join('')+'</div>';
+    return `<div class="grow"><div class="g1"><span>${fdIso(r.iso)}${i.number?' · gara '+esc(i.number):''}</span><span>${refBtn(r.m)}${r.es?` <span class="esito es${r.es}">${r.es}</span>`:''}</span></div><div class="g2"><span class="ga">${esc(r.m.teams.A.name)}</span><b class="gs">${r.a} – ${r.b}</b><span class="gb">${esc(r.m.teams.B.name)}</span></div>${i.place?`<div class="g3">${esc(i.place)}</div>`:''}</div>`;}).join('')+'</div>';
 }
 function gamesPrintInfo(sub,tk,gc){
   const rows=gamesRows(sub,tk,gc,'da');
@@ -1731,6 +1766,7 @@ function renderArchStats(list){
   ${sec('players','Statistiche giocatori per squadra',false,`<label for="stTeamSel">Squadra</label><select id="stTeamSel"><option value="">— Seleziona squadra —</option>${teams.map(r=>`<option value="${esc(r.name.toLocaleLowerCase('it'))}"${r.name.toLocaleLowerCase('it')===cur?' selected':''}>${esc(r.name)}</option>`).join('')}</select><div id="stPlayers"></div>`)}`;
   const re=()=>renderArchStats(list);
   box.querySelectorAll('.table-wrap[data-key]').forEach(w=>{if(w.dataset.key!=='games')makeSortable(w,w.dataset.key);});
+  box.addEventListener('click',ev=>{const b=ev.target.closest('[data-refpdf]');if(b)openRefPdf(b.dataset.refpdf);});
   $('glTeam').onchange=e=>{GLT=e.target.value;GLC='';re();};
   if($('glChamp'))$('glChamp').onchange=e=>{GLC=e.target.value;re();};
   $('glSort').onchange=e=>{GLS=e.target.value;re();};
@@ -2613,9 +2649,10 @@ function fighToMatch(R,k){
     teams:{A:T('A'),B:T('B')},events:[],scoreAdj:{A:0,B:0},final:{A:R.final.A,B:R.final.B},half1:R.half1,
     config:{duration1:1800,duration2:1800,breakDuration:600,clockMode:'up',extra:{on:false,dur:300,brk:60}}};
 }
-function offDuplicate(m){
+function offDuplicate(m){const x=offFindDup(m);return !!x;}
+function offFindDup(m){
   const nm=t=>String(m.teams[t].name).trim().toLocaleLowerCase('it');
-  return archives().some(x=>{if(!x.teams)return false;const d=(x.info&&x.info.date)||String(x.date||'').slice(0,10);
+  return archives().find(x=>{if(!x.teams)return false;const d=(x.info&&x.info.date)||String(x.date||'').slice(0,10);
     const same=String(x.teams.A.name).trim().toLocaleLowerCase('it')===nm('A')&&String(x.teams.B.name).trim().toLocaleLowerCase('it')===nm('B');
     return same&&d===m.info.date&&(!m.info.number||!x.info||!x.info.number||String(x.info.number)===String(m.info.number));});
 }
@@ -2623,9 +2660,9 @@ function renderOff(){
   const box=$('offBody');
   box.innerHTML=offList.map((o,i)=>{
     const R=o.R,ok=o.ok;
-    return `<div class="event-card" style="margin:8px 0"><label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" data-offsel="${i}" style="width:auto;margin-top:5px"${o.sel?' checked':''}${ok?'':' disabled'}><span><b>${esc(o.name)}</b><br>${ok?`${esc(R.teams.A.name)} <b>${R.final.A} – ${R.final.B}</b> ${esc(R.teams.B.name)}<br><span class="small">${esc(R.championship||'')} ${R.season?'• '+esc(R.season):''} • gara n. ${esc(R.number||'?')} • ${R.iso?new Date(R.iso+'T12:00:00').toLocaleDateString('it-IT'):'data ?'} • ${R.teams.A.players.length}+${R.teams.B.players.length} giocatori</span>`:'<span class="small">Non importabile.</span>'}${o.dup?'<br><span class="small" style="color:var(--orange)">⚠ Partita già presente in archivio (deselezionata).</span>':''}${R.warn.map(w=>`<br><span class="small" style="color:var(--orange)">⚠ ${esc(w)}</span>`).join('')}${(R.warn.length||o.dup)&&ok?'<br><span class="small">Puoi salvarla comunque dopo aver verificato i dati nel PDF originale.</span>':''}</span></label></div>`;}).join('')||'<p class="small">Nessun file.</p>';
+    return `<div class="event-card" style="margin:8px 0"><label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" data-offsel="${i}" style="width:auto;margin-top:5px"${o.sel?' checked':''}${ok?'':' disabled'}><span><b>${esc(o.name)}</b><br>${ok?`${esc(R.teams.A.name)} <b>${R.final.A} – ${R.final.B}</b> ${esc(R.teams.B.name)}<br><span class="small">${esc(R.championship||'')} ${R.season?'• '+esc(R.season):''} • gara n. ${esc(R.number||'?')} • ${R.iso?new Date(R.iso+'T12:00:00').toLocaleDateString('it-IT'):'data ?'} • ${R.teams.A.players.length}+${R.teams.B.players.length} giocatori</span>`:'<span class="small">Non importabile.</span>'}${o.dup?(o.dupM&&!o.dupM.pdf?'<br><span class="small" style="color:var(--orange)">⚠ Partita già presente in archivio: non viene duplicata, ma al salvataggio le verrà collegata la copia del PDF.</span>':'<br><span class="small" style="color:var(--orange)">⚠ Partita già presente in archivio (deselezionata).</span>'):''}${R.warn.map(w=>`<br><span class="small" style="color:var(--orange)">⚠ ${esc(w)}</span>`).join('')}${(R.warn.length||o.dup)&&ok?'<br><span class="small">Puoi salvarla comunque dopo aver verificato i dati nel PDF originale.</span>':''}</span></label></div>`;}).join('')||'<p class="small">Nessun file.</p>';
   const bad=offList.filter(o=>o.R.warn.length||o.dup||!o.ok).length;$('offTools').classList.toggle('hidden',!offList.length);$('offExcl').textContent=bad?`Escludi i ${bad} con anomalie`:'Nessuna anomalia';$('offExcl').disabled=!bad;
-  const n=offList.filter(o=>o.sel&&o.ok).length;$('offSave').disabled=!n;$('offSave').textContent=n?`Salva ${n} partit${n===1?'a':'e'}`:'Nessuna selezionata';
+  const n=offList.filter(o=>o.sel&&o.ok).length,na=offList.filter(o=>!o.sel&&o.ok&&o.dup&&o.dupM&&!o.dupM.pdf).length;$('offSave').disabled=!(n||na);$('offSave').textContent=n?`Salva ${n} partit${n===1?'a':'e'}`+(na?` e collega ${na} PDF`:''):na?`Collega ${na} PDF a partite già presenti`:'Nessuna selezionata';
 }
 $('offBtn').onclick=()=>$('offFile').click();
 $('offFile').onchange=async e=>{
@@ -2636,18 +2673,29 @@ $('offFile').onchange=async e=>{
     try{R=await readFighPdf(f);}catch(err){R={warn:['Lettura non riuscita: '+(err&&err.message||err)],teams:{},final:{}};}
     const ok=!!(R.teams&&R.teams.A&&R.teams.B&&R.final&&R.final.A!=null&&R.final.B!=null);
     let dup=false;if(ok){try{dup=offDuplicate(fighToMatch(R,i));}catch{}}
-    offList.push({name:f.name,R,ok,dup,sel:ok&&!dup});renderOff();
+    let dupM=null;if(ok&&dup){try{dupM=offFindDup(fighToMatch(R,i));}catch{}}
+    offList.push({name:f.name,file:f,R,ok,dup,dupM,sel:ok&&!dup});renderOff();
   }
 };
 $('offBody').addEventListener('change',ev=>{const c=ev.target.closest('[data-offsel]');if(c){offList[Number(c.dataset.offsel)].sel=c.checked;renderOff();}});
 $('offExcl').onclick=()=>{offList.forEach(o=>{if(o.R.warn.length||o.dup||!o.ok)o.sel=false;});renderOff();};
 $('offAll').onclick=()=>{offList.forEach(o=>{if(o.ok&&!o.dup&&!o.R.warn.length)o.sel=true;});renderOff();};
 $('offCancel').onclick=()=>{$('offModal').classList.add('hidden');offList=[];};
-$('offSave').onclick=()=>{
-  const add=offList.filter(o=>o.sel&&o.ok).map((o,k)=>fighToMatch(o.R,k));if(!add.length)return;
-  const all=[...add,...archives()].sort((a,b)=>String(b.date).localeCompare(String(a.date)));
-  if(!store.set('handball_archive',all)){toast('Salvataggio non riuscito (memoria piena?). Esporta un backup.',true,8000);return;}
-  $('offModal').classList.add('hidden');offList=[];renderArchive();renderBackupBanner();toast(`${add.length} partit${add.length===1?'a importata':'e importate'} come solo statistiche.`,false,6000);
+$('offSave').onclick=async()=>{
+  const sel=offList.filter(o=>o.sel&&o.ok),att=offList.filter(o=>!o.sel&&o.ok&&o.dup&&o.dupM&&!o.dupM.pdf&&o.file);
+  if(!sel.length&&!att.length)return;
+  const add=sel.map((o,k)=>fighToMatch(o.R,k));let withPdf=0,noPdf=0;
+  for(let i=0;i<add.length;i++){try{await pdfPut(add[i].id,sel[i].file);add[i].pdf=true;withPdf++;}catch{noPdf++;}}
+  const all=archives();let linked=0;
+  for(const o of att){const x=all.find(y=>y.id===o.dupM.id);if(!x)continue;try{await pdfPut(x.id,o.file);x.pdf=true;linked++;}catch{noPdf++;}}
+  const merged=[...add,...all].sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+  if(!store.set('handball_archive',merged)){add.forEach(m=>pdfDel(m.id));toast('Salvataggio non riuscito (memoria piena?). Esporta un backup.',true,8000);return;}
+  $('offModal').classList.add('hidden');offList=[];renderArchive();renderBackupBanner();
+  let msg=add.length?`${add.length} partit${add.length===1?'a importata':'e importate'} come solo statistiche.`:'';
+  if(linked)msg+=(msg?' ':'')+`Referto PDF collegato a ${linked} partit${linked===1?'a già presente':'e già presenti'}.`;
+  if(noPdf)msg+=` Copia PDF non salvata per ${noPdf} (memoria del browser non disponibile).`;
+  toast(msg,false,7000);
 };
+
 </script>
 </body></html>
