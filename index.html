@@ -1124,6 +1124,7 @@ function renderArchive(){
   const cardOf=m=>{migrate(m);if(m.statsOnly)return `<div class="event-card" style="margin:10px 0"><h3>${esc(m.teams.A.name)} <span style="color:var(--lime)">${finalOf(m,'A')} – ${finalOf(m,'B')}</span> ${esc(m.teams.B.name)} <span class="badge-off">da referto ufficiale</span></h3><p class="small">${new Date(m.date).toLocaleDateString('it-IT')}${m.championship?' • '+esc(m.championship):''}${m.info&&m.info.number?' • gara n. '+esc(m.info.number):''} • solo statistiche</p><div class="actions left">${refBtn(m)}<button class="danger" data-del="${m.id}">Elimina</button></div></div>`;return `<div class="event-card" style="margin:10px 0"><h3>${esc(m.teams.A.name)} <span style="color:var(--lime)">${finalOf(m,'A')} – ${finalOf(m,'B')}</span> ${esc(m.teams.B.name)}</h3><p class="small">${new Date(m.date).toLocaleString('it-IT')}${m.championship?' • '+esc(m.championship):''} • ${m.events.length} eventi</p><div class="actions left"><button class="secondary" data-open="${m.id}">Apri / modifica referto</button><button class="primary" data-reopen="${m.id}">Riapri e continua</button><button class="secondary" data-csv="${m.id}">CSV</button><button class="secondary" data-pdf="${m.id}">PDF</button><button class="secondary" data-share="${m.id}">Condividi</button><button class="danger" data-del="${m.id}">Elimina</button></div></div>`;};
   const appL=vis.filter(m=>!m.statsOnly),offL=vis.filter(m=>m.statsOnly),isOpen=(k,d)=>q?true:(k in GOPEN?GOPEN[k]:d);
   const rowOf=m=>`<div class="orow"><span class="small">${esc(new Date(m.date).toLocaleDateString('it-IT'))}</span><span>${esc(m.teams.A.name)} <b>${finalOf(m,'A')}–${finalOf(m,'B')}</b> ${esc(m.teams.B.name)}${m.info&&m.info.number?' <span class="small">· gara '+esc(m.info.number)+'</span>':''}</span><span class="obtn">${refBtn(m)}<button class="danger mini" data-del="${m.id}" aria-label="Elimina">✕</button></span></div>`;
+  offL.sort(cmpMatch(-1));past.sort(cmpMatch(-1));
   const grp={};offL.forEach(m=>{const nn=cnorm(m),k=((nn.c||'Senza campionato')+(nn.s?' • '+nn.s:''));(grp[k]=grp[k]||[]).push(m);});
   let html='';
   if(appL.length)html+=`<details class="agroup" data-g="app"${isOpen('app',true)?' open':''}><summary><b>Partite registrate con l'app</b> <span class="small">(${appL.length})</span></summary>${appL.map(cardOf).join('')}</details>`;
@@ -1388,7 +1389,7 @@ else updateMatchUI();
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist();}catch{}
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
 $('reopenBtn').onclick=()=>{if(mode!=='review')return;const id=reviewId;match=null;mode='idle';reviewId=null;if(loadLiveFromStorage()){}reopenArchive(id);};
-const APP_VERSION='v54';
+const APP_VERSION='v55';
 $('appVer').textContent=APP_VERSION;
 
 /* blocca / sblocca il tabellone in alto (scelta ricordata) */
@@ -1651,6 +1652,9 @@ function scorersHTML(sub){
   const pos=rankPos(rows,r=>r.g);
   return `<table class="event-table"><thead><tr><th>#</th><th>Giocatore</th><th>Squadra</th><th>Partite</th><th>Gol</th><th>Media</th></tr></thead><tbody>`+rows.map((r,i)=>`<tr><td>${pos[i]}</td><td>${esc(r.name)}</td><td>${esc(r.team)}</td><td>${r.p}</td><td><b>${r.g}</b></td><td>${(r.g/r.p).toFixed(1)}</td></tr>`).join('')+'</tbody></table>';
 }
+const mDate=m=>(m.info&&m.info.date)||String(m.date||'').slice(0,10);
+const mNum=m=>{const n=parseInt(String(m.info&&m.info.number||'').replace(/\D/g,''),10);return isNaN(n)?1e12:n;};
+const cmpMatch=dir=>(a,b)=>dir*String(mDate(a)).localeCompare(String(mDate(b)))||mNum(a)-mNum(b);
 function cnorm(m){
   let c=(m.championship||'').replace(/\s+/g,' ').trim(),se=(m.season||'').replace(/\s+/g,' ').trim();
   if(se){const e=se.toLocaleLowerCase('it'),l=c.toLocaleLowerCase('it');if(l.endsWith(e)){c=c.slice(0,c.length-se.length).replace(/[\s\-–•,;(]+$/,'').trim();}}
@@ -1671,8 +1675,8 @@ function gamesRows(sub,tk,gc,so){
     let es='';if(tk){const home=tcanon(m.teams.A.name).toLocaleLowerCase('it')===tk,my=home?a:b,op=home?b:a;es=my>op?'V':my<op?'P':'N';}
     return {m,iso,a,b,es};
   });
-  const byDate=(x,y)=>String(y.iso).localeCompare(String(x.iso));
-  if(so==='da')rows.sort((x,y)=>-byDate(x,y));
+  const byDate=(x,y)=>cmpMatch(-1)(x.m,y.m);
+  if(so==='da')rows.sort((x,y)=>cmpMatch(1)(x.m,y.m));
   else if(so==='ris')rows.sort((x,y)=>(y.a+y.b)-(x.a+x.b)||byDate(x,y));
   else if(so==='sq')rows.sort((x,y)=>x.m.teams.A.name.localeCompare(y.m.teams.A.name,'it')||byDate(x,y));
   else rows.sort(byDate);
