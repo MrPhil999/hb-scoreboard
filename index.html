@@ -236,6 +236,8 @@ input[type=date]::-webkit-calendar-picker-indicator{margin-left:auto}
 .esito{font-weight:700;border-radius:6px;padding:1px 9px;color:#fff}
 .esV{background:#2e9e5b}.esN{background:#6b7a8c}.esP{background:#c0453f}
 @media(max-width:699px){.grid2.glfil{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.orow .obtn{display:flex;gap:8px;align-items:center;justify-content:flex-end}.orow .obtn button{width:auto;min-width:44px;margin:0;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -1121,13 +1123,13 @@ function renderArchive(){
   renderArchStats(everything);
   const cardOf=m=>{migrate(m);if(m.statsOnly)return `<div class="event-card" style="margin:10px 0"><h3>${esc(m.teams.A.name)} <span style="color:var(--lime)">${finalOf(m,'A')} – ${finalOf(m,'B')}</span> ${esc(m.teams.B.name)} <span class="badge-off">da referto ufficiale</span></h3><p class="small">${new Date(m.date).toLocaleDateString('it-IT')}${m.championship?' • '+esc(m.championship):''}${m.info&&m.info.number?' • gara n. '+esc(m.info.number):''} • solo statistiche</p><div class="actions left">${refBtn(m)}<button class="danger" data-del="${m.id}">Elimina</button></div></div>`;return `<div class="event-card" style="margin:10px 0"><h3>${esc(m.teams.A.name)} <span style="color:var(--lime)">${finalOf(m,'A')} – ${finalOf(m,'B')}</span> ${esc(m.teams.B.name)}</h3><p class="small">${new Date(m.date).toLocaleString('it-IT')}${m.championship?' • '+esc(m.championship):''} • ${m.events.length} eventi</p><div class="actions left"><button class="secondary" data-open="${m.id}">Apri / modifica referto</button><button class="primary" data-reopen="${m.id}">Riapri e continua</button><button class="secondary" data-csv="${m.id}">CSV</button><button class="secondary" data-pdf="${m.id}">PDF</button><button class="secondary" data-share="${m.id}">Condividi</button><button class="danger" data-del="${m.id}">Elimina</button></div></div>`;};
   const appL=vis.filter(m=>!m.statsOnly),offL=vis.filter(m=>m.statsOnly),isOpen=(k,d)=>q?true:(k in GOPEN?GOPEN[k]:d);
-  const rowOf=m=>`<div class="orow"><span class="small">${esc(new Date(m.date).toLocaleDateString('it-IT'))}</span><span>${esc(m.teams.A.name)} <b>${finalOf(m,'A')}–${finalOf(m,'B')}</b> ${esc(m.teams.B.name)}${m.info&&m.info.number?' <span class="small">· gara '+esc(m.info.number)+'</span>':''}</span>${refBtn(m)}<button class="danger mini" data-del="${m.id}" aria-label="Elimina">✕</button></div>`;
+  const rowOf=m=>`<div class="orow"><span class="small">${esc(new Date(m.date).toLocaleDateString('it-IT'))}</span><span>${esc(m.teams.A.name)} <b>${finalOf(m,'A')}–${finalOf(m,'B')}</b> ${esc(m.teams.B.name)}${m.info&&m.info.number?' <span class="small">· gara '+esc(m.info.number)+'</span>':''}</span><span class="obtn">${refBtn(m)}<button class="danger mini" data-del="${m.id}" aria-label="Elimina">✕</button></span></div>`;
   const grp={};offL.forEach(m=>{const nn=cnorm(m),k=((nn.c||'Senza campionato')+(nn.s?' • '+nn.s:''));(grp[k]=grp[k]||[]).push(m);});
   let html='';
   if(appL.length)html+=`<details class="agroup" data-g="app"${isOpen('app',true)?' open':''}><summary><b>Partite registrate con l'app</b> <span class="small">(${appL.length})</span></summary>${appL.map(cardOf).join('')}</details>`;
   if(offL.length)html+=`<details class="agroup" data-g="off"${isOpen('off',false)?' open':''}><summary><b>Da referti ufficiali</b> <span class="small">(${offL.length} • solo statistiche)</span></summary>${Object.keys(grp).sort((x,y)=>x.localeCompare(y,'it')).map(k=>`<details class="agroup sub" data-g="off:${esc(k)}"${isOpen('off:'+k,false)?' open':''}><summary>${esc(k)} <span class="small">(${grp[k].length})</span></summary>${grp[k].map(rowOf).join('')}</details>`).join('')}</details>`;
   const pv=q?past.filter(m=>archHay(m).includes(q)):past,pg={};pv.forEach(m=>{(pg[m.closed]=pg[m.closed]||[]).push(m);});
-  const prow=m=>`<div class="orow"><span class="small">${esc(new Date(m.date).toLocaleDateString('it-IT'))}</span><span>${esc(m.teams.A.name)} <b>${finalOf(m,'A')}–${finalOf(m,'B')}</b> ${esc(m.teams.B.name)}${m.info&&m.info.number?' <span class="small">· gara '+esc(m.info.number)+'</span>':''}</span>${refBtn(m)}</div>`;
+  const prow=m=>`<div class="orow"><span class="small">${esc(new Date(m.date).toLocaleDateString('it-IT'))}</span><span>${esc(m.teams.A.name)} <b>${finalOf(m,'A')}–${finalOf(m,'B')}</b> ${esc(m.teams.B.name)}${m.info&&m.info.number?' <span class="small">· gara '+esc(m.info.number)+'</span>':''}</span><span class="obtn">${refBtn(m)}</span></div>`;
   if(pv.length)html+=`<details class="agroup" data-g="past"${isOpen('past',false)?' open':''}><summary><b>Stagioni passate</b> <span class="small">(${pv.length} partite)</span></summary>${Object.keys(pg).sort((x,y)=>y.localeCompare(x,'it')).map(k=>`<details class="agroup sub" data-g="past:${esc(k)}"${isOpen('past:'+k,false)?' open':''}><summary>${esc(k)} <span class="small">(${pg[k].length})</span></summary><div class="actions left"><button class="secondary mini" data-restore="${esc(k)}">↩ Ripristina stagione</button><button class="secondary mini" data-seasoncsv="${esc(k)}">⬇ CSV stagione</button></div>${pg[k].map(prow).join('')}</details>`).join('')}</details>`;
   $('archiveList').innerHTML=html||`<p class="small">${q?'Nessuna partita corrisponde alla ricerca.':'Nessuna partita nella stagione in corso.'}</p>`;
 }
@@ -1386,7 +1388,7 @@ else updateMatchUI();
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist();}catch{}
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
 $('reopenBtn').onclick=()=>{if(mode!=='review')return;const id=reviewId;match=null;mode='idle';reviewId=null;if(loadLiveFromStorage()){}reopenArchive(id);};
-const APP_VERSION='v53';
+const APP_VERSION='v54';
 $('appVer').textContent=APP_VERSION;
 
 /* blocca / sblocca il tabellone in alto (scelta ricordata) */
