@@ -243,6 +243,10 @@ input[type=date]::-webkit-calendar-picker-indicator{margin-left:auto}
 
 #histModal{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.65);display:flex;align-items:center;padding:12px}#histModal.hidden{display:none}
 #histList .hrow{display:flex;align-items:center;gap:10px;margin:0;padding:8px 2px;border-top:1px solid rgba(255,255,255,.1);min-height:46px;font-size:15px}#histList .hrow input{width:24px;height:24px;min-height:0;flex:none;margin:0}#histList .hnum{width:52px;flex:none;text-align:center;font-weight:700}#histList .hname{flex:1;color:#fff}#histList .hinfo{flex:none;text-align:right}#histList .done{opacity:.55}
+#histModal .modal>*{flex-shrink:0}#histModal .modal>#histList{flex-shrink:1}#histTeam{min-height:60px;height:60px;line-height:1.4;padding-top:10px;padding-bottom:10px;font-size:18px;color:#fff}
+#histCount{display:inline-flex;gap:16px;align-items:center;margin-left:auto;font-size:15px;white-space:nowrap}#histWarn{color:var(--orange);margin:4px 0}#histWarn:empty{display:none}
+#histList .hrole{width:104px;flex:none;min-height:44px;padding:4px 8px;margin:0;font-size:15px}
+#histAlert{position:fixed;inset:0;z-index:210;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:20px}#histAlert.hidden{display:none}#histAlert .modal{max-width:420px;text-align:center;font-size:17px}
 </style>
 </head>
 <body>
@@ -376,7 +380,7 @@ input[type=date]::-webkit-calendar-picker-indicator{margin-left:auto}
 
 <div id="seasonModal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="seasonTitle"><div class="modal" style="max-width:560px;margin:auto"><div class="modal-head"><h2 id="seasonTitle">Chiudere la stagione?</h2></div><p id="seasonSummary"></p><label for="seasonName">Nome della stagione</label><input id="seasonName" placeholder="Es. 2026/2027"><label style="display:flex;gap:8px;align-items:center;margin-top:12px"><input type="checkbox" id="seasonBackup" style="width:auto"> Scarica il backup completo (JSON)</label><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="seasonCsv" style="width:auto"> Scarica il riepilogo della stagione (CSV)</label><p class="small">L'archivio principale resterà vuoto per la nuova stagione. Le partite si ritrovano in «Stagioni passate» e si possono riportare indietro con «Ripristina stagione». Le unioni tra nomi di squadra restano attive.</p><div class="actions"><button class="danger" id="seasonYes">Sì, chiudi la stagione</button><button class="secondary" id="seasonNo">Annulla</button></div></div></div>
 
-<div id="histModal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="histTitle"><div class="modal" style="max-width:720px;margin:auto;width:100%;max-height:92vh;display:flex;flex-direction:column"><div class="modal-head"><h2 id="histTitle">Inserisci da storico</h2><button class="secondary" id="histClose">✕ Chiudi</button></div><label for="histTeam">Squadra</label><select id="histTeam"></select><div class="actions left"><button class="secondary mini" id="histLast">Convocati dell'ultima gara</button><button class="secondary mini" id="histNone">Deseleziona tutti</button></div><div id="histList" style="overflow:auto;flex:1;min-height:0;-webkit-overflow-scrolling:touch"></div><p class="small" id="histCount"></p><div class="actions"><button id="histOk">Inserisci</button><button class="secondary" id="histCancel">Annulla</button></div></div></div>
+<div id="histModal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="histTitle"><div class="modal" style="max-width:720px;margin:auto;width:100%;max-height:92vh;display:flex;flex-direction:column"><div class="modal-head"><h2 id="histTitle">Inserisci da storico</h2><button class="secondary" id="histClose">✕ Chiudi</button></div><label for="histTeam">Squadra</label><select id="histTeam"></select><div class="actions left"><button class="secondary mini" id="histLast">Convocati dell'ultima gara</button><button class="secondary mini" id="histNone">Deseleziona tutti</button><span id="histCount" aria-live="polite"></span></div><p class="small" id="histWarn" role="alert"></p><div id="histList" style="overflow:auto;flex:1;min-height:0;-webkit-overflow-scrolling:touch"></div><div class="actions"><button id="histOk">Inserisci</button><button class="secondary" id="histCancel">Annulla</button></div></div><div id="histAlert" class="hidden" role="alertdialog" aria-modal="true" aria-labelledby="histAlertTxt"><div class="modal"><p id="histAlertTxt"></p><div class="actions"><button id="histAlertOk">OK</button></div></div></div></div>
 
 <script>
 'use strict';
@@ -1397,7 +1401,7 @@ else updateMatchUI();
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist();}catch{}
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
 $('reopenBtn').onclick=()=>{if(mode!=='review')return;const id=reviewId;match=null;mode='idle';reviewId=null;if(loadLiveFromStorage()){}reopenArchive(id);};
-const APP_VERSION='v58';
+const APP_VERSION='v59';
 $('appVer').textContent=APP_VERSION;
 
 /* blocca / sblocca il tabellone in alto (scelta ricordata) */
@@ -1778,21 +1782,51 @@ function renderHist(){
   if(!team){box.innerHTML='<p class="small">Scegli la squadra per vedere i nominativi.</p>';histCount();return;}
   const T=histTarget(HIST.t,HIST.where),inP=new Set(T.players.map(r=>nk(r.name.value)).filter(Boolean)),inO=new Set(T.officials.map(r=>nk(r.name.value)).filter(Boolean));
   const ppl=histPeople(team);HIST.ppl=ppl;
-  const row=(type,x,i,done)=>`<label class="hrow${done?' done':''}"><input type="checkbox" data-h="${type}" data-i="${i}"${done?' checked disabled':''}>${type==='p'?`<span class="hnum">${esc(x.num||'–')}</span>`:`<span class="hnum">${x.slot!=null?'Uff. '+'ABCDE'[x.slot]:'Uff.'}</span>`}<span class="hname">${esc(x.name)}${done?' <span class="small">(già in distinta)</span>':''}</span><span class="small hinfo">${x.n} pres. · ${fdIso(x.iso)}${x.last?' · <b>ultima gara</b>':''}</span></label>`;
+  const freeR=T.officials.map(r=>!r.locked&&!r.name.value.trim());
+  const roleSel=(x,done)=>{if(done){const at=T.officials.findIndex(r=>nk(r.name.value)===x.key);return `<span class="hnum">${at>=0?'Uff. '+'ABCDE'[at]:'Uff.'}</span>`;}
+    const def=x.slot!=null&&freeR[x.slot]?x.slot:freeR.indexOf(true);
+    return `<select class="hrole" aria-label="Ruolo di ${esc(x.name)}"${def<0?' disabled':''}>${[...'ABCDE'].map((c,j)=>`<option value="${j}"${j===def?' selected':''}${freeR[j]?'':' disabled'}>Uff. ${c}</option>`).join('')}</select>`;};
+  const row=(type,x,i,done)=>`<label class="hrow${done?' done':''}"><input type="checkbox" data-h="${type}" data-i="${i}"${done?' checked disabled':''}>${type==='p'?`<span class="hnum">${esc(x.num||'–')}</span>`:roleSel(x,done)}<span class="hname">${esc(x.name)}${done?' <span class="small">(già in distinta)</span>':''}</span><span class="small hinfo">${x.n} pres. · ${fdIso(x.iso)}${x.last?' · <b>ultima gara</b>':''}</span></label>`;
   box.innerHTML=`<h3>Giocatori (${ppl.players.length})</h3>${ppl.players.map((x,i)=>row('p',x,i,inP.has(x.key))).join('')||'<p class="small">Nessun giocatore.</p>'}<h3>Ufficiali (${ppl.officials.length})</h3>${ppl.officials.map((x,i)=>row('o',x,i,inO.has(x.key))).join('')||'<p class="small">Nessun ufficiale in archivio per questa squadra.</p>'}`;
   histCount();
 }
+const histBoxes=k=>[...document.querySelectorAll(`#histList [data-h="${k}"]:checked:not(:disabled)`)];
+const roleOf=c=>c.closest('.hrow').querySelector('.hrole');
 function histCount(){
-  const f=histFree(histTarget(HIST.t,HIST.where)),sel=k=>document.querySelectorAll(`#histList [data-h="${k}"]:checked:not(:disabled)`).length,p=sel('p'),o=sel('o');
-  $('histCount').innerHTML=`Giocatori: <b>${p}</b> selezionati, ${f.p} posti liberi · Ufficiali: <b>${o}</b> selezionati, ${f.o} posti liberi`+((p>f.p||o>f.o)?' <b style="color:var(--orange)">— troppi selezionati</b>':'');
-  $('histOk').disabled=!(p||o)||p>f.p||o>f.o;
+  const f=histFree(histTarget(HIST.t,HIST.where)),p=histBoxes('p').length,offs=histBoxes('o'),o=offs.length;
+  const roles=offs.map(c=>roleOf(c).value),dup=roles.some((r,i)=>roles.indexOf(r)!==i);
+  $('histCount').innerHTML=`<span>Giocatori: <b>${16-f.p+p}/16</b></span><span>Ufficiali: <b>${5-f.o+o}/5</b></span>`;
+  $('histWarn').textContent=dup?'Due ufficiali hanno lo stesso ruolo: cambiane uno.':'';
+  $('histOk').disabled=!(p||o)||dup;
   $('histOk').textContent=p||o?`Inserisci ${p+o} nominativ${p+o===1?'o':'i'}`:'Inserisci';
 }
-$('histList').addEventListener('change',histCount);
+function histAlert(msg){$('histAlertTxt').textContent=msg;$('histAlert').classList.remove('hidden');}
+$('histAlertOk').onclick=()=>$('histAlert').classList.add('hidden');
+const HMAX_P='Distinta completa: puoi inserire al massimo 16 giocatori. Deseleziona un nome per aggiungerne un altro.';
+const HMAX_O='Puoi inserire al massimo 5 ufficiali. Deselezionane uno per aggiungerne un altro.';
+/* appena spuntato un ufficiale: se il suo ruolo è già preso, gli assegna il primo libero */
+function freeRole(c){
+  const sel=roleOf(c),taken=histBoxes('o').filter(x=>x!==c).map(x=>roleOf(x).value);
+  if(taken.includes(sel.value)){const alt=[...sel.options].find(x=>!x.disabled&&!taken.includes(x.value));if(alt)sel.value=alt.value;}
+}
+/* true se la spunta è ammessa; altrimenti la toglie */
+function histAccept(c){
+  const f=histFree(histTarget(HIST.t,HIST.where)),k=c.dataset.h;
+  if(histBoxes(k).length>(k==='p'?f.p:f.o)){c.checked=false;return false;}
+  if(k==='o')freeRole(c);
+  return true;
+}
+$('histList').addEventListener('change',ev=>{const c=ev.target;if(c.matches('[data-h]')&&c.checked&&!histAccept(c))histAlert(c.dataset.h==='p'?HMAX_P:HMAX_O);histCount();});
 $('histTeam').onchange=e=>{HIST.key=e.target.value;renderHist();};
 $('histClose').onclick=$('histCancel').onclick=()=>$('histModal').classList.add('hidden');
 $('histNone').onclick=()=>{document.querySelectorAll('#histList [data-h]:not(:disabled)').forEach(c=>c.checked=false);histCount();};
-$('histLast').onclick=()=>{document.querySelectorAll('#histList [data-h]:not(:disabled)').forEach(c=>{const x=(c.dataset.h==='p'?HIST.ppl.players:HIST.ppl.officials)[c.dataset.i];c.checked=x.last;});histCount();};
+$('histLast').onclick=()=>{
+  const all=[...document.querySelectorAll('#histList [data-h]:not(:disabled)')];all.forEach(c=>c.checked=false);
+  const out=new Set();
+  all.forEach(c=>{const x=(c.dataset.h==='p'?HIST.ppl.players:HIST.ppl.officials)[c.dataset.i];if(!x.last)return;c.checked=true;if(!histAccept(c))out.add(c.dataset.h);});
+  histCount();
+  if(out.size)histAlert((out.has('p')?HMAX_P:HMAX_O)+' Alcuni convocati dell\'ultima gara non sono stati spuntati.');
+};
 $('histOk').onclick=()=>{
   const T=histTarget(HIST.t,HIST.where),pick=k=>[...document.querySelectorAll(`#histList [data-h="${k}"]:checked:not(:disabled)`)].map(c=>(k==='p'?HIST.ppl.players:HIST.ppl.officials)[c.dataset.i]);
   const set=(el,v)=>{el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));};
@@ -1800,7 +1834,7 @@ $('histOk').onclick=()=>{
   const players=pick('p').sort((a,b)=>Number(a.num||999)-Number(b.num||999)||a.name.localeCompare(b.name,'it'));
   const slots=T.players.filter(r=>!r.locked&&!r.name.value.trim()&&!r.num.value.trim());
   players.forEach((x,i)=>{const r=slots[i];if(!r)return;let n=x.num;if(n&&used.has(n)){n='';dropped++;}if(n)used.add(n);set(r.num,n);set(r.name,x.name);});
-  const off=pick('o');off.forEach(x=>{const free=r=>r&&!r.locked&&!r.name.value.trim(),r=free(T.officials[x.slot])?T.officials[x.slot]:T.officials.find(free);if(r)set(r.name,x.name);});
+  const off=histBoxes('o');off.forEach(c=>{const x=HIST.ppl.officials[c.dataset.i],r=T.officials[Number(roleOf(c).value)];if(r&&!r.locked&&!r.name.value.trim())set(r.name,x.name);});
   const cur=T.nameEl.value.trim(),full=HIST.teams[HIST.key].name;
   if(!cur||/^Squadra [AB]$/.test(cur)||(cur!==full&&cur.length>2&&full.toLocaleLowerCase('it').includes(cur.toLocaleLowerCase('it'))))set(T.nameEl,full);   // nome completo, per non sdoppiare la squadra nelle statistiche
   $('histModal').classList.add('hidden');
