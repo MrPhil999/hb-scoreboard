@@ -247,6 +247,7 @@ input[type=date]::-webkit-calendar-picker-indicator{margin-left:auto}
 #histCount{display:inline-flex;gap:16px;align-items:center;margin-left:auto;font-size:15px;white-space:nowrap}#histWarn{color:var(--orange);margin:4px 0}#histWarn:empty{display:none}
 #histList .hrole{width:104px;flex:none;min-height:44px;padding:4px 8px;margin:0;font-size:15px}
 #histAlert{position:fixed;inset:0;z-index:210;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:20px}#histAlert.hidden{display:none}#histAlert .modal{max-width:420px;text-align:center;font-size:17px}
+#histCount>span{padding:6px 12px;border-radius:999px}#histCount>span.full{background:#ffb627;color:#0b1f33;font-weight:700}#histCount>span.full b{color:#0b1f33}
 </style>
 </head>
 <body>
@@ -1401,7 +1402,7 @@ else updateMatchUI();
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist();}catch{}
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
 $('reopenBtn').onclick=()=>{if(mode!=='review')return;const id=reviewId;match=null;mode='idle';reviewId=null;if(loadLiveFromStorage()){}reopenArchive(id);};
-const APP_VERSION='v59';
+const APP_VERSION='v60';
 $('appVer').textContent=APP_VERSION;
 
 /* blocca / sblocca il tabellone in alto (scelta ricordata) */
@@ -1776,29 +1777,43 @@ function openHist(t,where){
   $('histTitle').textContent=`Inserisci da storico – Squadra ${t}`;
   renderHist();$('histModal').classList.remove('hidden');
 }
+/* chi ha eventi registrati nella partita in corso non può essere tolto */
+function histHasEv(r){const el=r&&(r.num||r.name),id=HIST.where==='roster'&&el&&el.dataset.id;return !!(id&&match&&match.events.some(e=>e.team===HIST.t&&e.pid===id));}
 function renderHist(){
   const box=$('histList'),team=HIST.key&&HIST.teams[HIST.key];
   $('histLast').disabled=$('histNone').disabled=!team;
   if(!team){box.innerHTML='<p class="small">Scegli la squadra per vedere i nominativi.</p>';histCount();return;}
-  const T=histTarget(HIST.t,HIST.where),inP=new Set(T.players.map(r=>nk(r.name.value)).filter(Boolean)),inO=new Set(T.officials.map(r=>nk(r.name.value)).filter(Boolean));
-  const ppl=histPeople(team);HIST.ppl=ppl;
-  const freeR=T.officials.map(r=>!r.locked&&!r.name.value.trim());
-  const roleSel=(x,done)=>{if(done){const at=T.officials.findIndex(r=>nk(r.name.value)===x.key);return `<span class="hnum">${at>=0?'Uff. '+'ABCDE'[at]:'Uff.'}</span>`;}
-    const def=x.slot!=null&&freeR[x.slot]?x.slot:freeR.indexOf(true);
-    return `<select class="hrole" aria-label="Ruolo di ${esc(x.name)}"${def<0?' disabled':''}>${[...'ABCDE'].map((c,j)=>`<option value="${j}"${j===def?' selected':''}${freeR[j]?'':' disabled'}>Uff. ${c}</option>`).join('')}</select>`;};
-  const row=(type,x,i,done)=>`<label class="hrow${done?' done':''}"><input type="checkbox" data-h="${type}" data-i="${i}"${done?' checked disabled':''}>${type==='p'?`<span class="hnum">${esc(x.num||'–')}</span>`:roleSel(x,done)}<span class="hname">${esc(x.name)}${done?' <span class="small">(già in distinta)</span>':''}</span><span class="small hinfo">${x.n} pres. · ${fdIso(x.iso)}${x.last?' · <b>ultima gara</b>':''}</span></label>`;
-  box.innerHTML=`<h3>Giocatori (${ppl.players.length})</h3>${ppl.players.map((x,i)=>row('p',x,i,inP.has(x.key))).join('')||'<p class="small">Nessun giocatore.</p>'}<h3>Ufficiali (${ppl.officials.length})</h3>${ppl.officials.map((x,i)=>row('o',x,i,inO.has(x.key))).join('')||'<p class="small">Nessun ufficiale in archivio per questa squadra.</p>'}`;
+  const T=histTarget(HIST.t,HIST.where),ppl=histPeople(team);HIST.ppl=ppl;
+  const atP=x=>T.players.findIndex(r=>nk(r.name.value)===x.key),atO=x=>T.officials.findIndex(r=>nk(r.name.value)===x.key);
+  const posO=ppl.officials.map(atO),freeR=T.officials.map((r,j)=>(!r.locked&&!r.name.value.trim())||(posO.includes(j)&&!histHasEv(r)));
+  const roleSel=(x,at,fixed)=>{const def=at>=0?at:x.slot!=null&&freeR[x.slot]?x.slot:freeR.indexOf(true);
+    return `<select class="hrole" aria-label="Ruolo di ${esc(x.name)}"${def<0||fixed?' disabled':''}>${[...'ABCDE'].map((c,j)=>`<option value="${j}"${j===def?' selected':''}${freeR[j]||j===at?'':' disabled'}>Uff. ${c}</option>`).join('')}</select>`;};
+  const row=(type,x,i)=>{const at=type==='p'?atP(x):posO[i],was=at>=0,fixed=was&&histHasEv((type==='p'?T.players:T.officials)[at]);
+    return `<label class="hrow${fixed?' done':''}"><input type="checkbox" data-h="${type}" data-i="${i}"${was?` data-at="${at}" checked`:''}${fixed?' disabled':''}>${type==='p'?`<span class="hnum">${esc((was?T.players[at].num.value:x.num)||'–')}</span>`:roleSel(x,at,fixed)}<span class="hname">${esc(x.name)}${was?` <span class="small">(in distinta${fixed?', ha eventi: non rimovibile':''})</span>`:''}</span><span class="small hinfo">${x.n} pres. · ${fdIso(x.iso)}${x.last?' · <b>ultima gara</b>':''}</span></label>`;};
+  box.innerHTML=`<h3>Giocatori (${ppl.players.length})</h3>${ppl.players.map((x,i)=>row('p',x,i)).join('')||'<p class="small">Nessun giocatore.</p>'}<h3>Ufficiali (${ppl.officials.length})</h3>${ppl.officials.map((x,i)=>row('o',x,i)).join('')||'<p class="small">Nessun ufficiale in archivio per questa squadra.</p>'}`;
   histCount();
 }
-const histBoxes=k=>[...document.querySelectorAll(`#histList [data-h="${k}"]:checked:not(:disabled)`)];
+const histBoxes=k=>[...document.querySelectorAll(`#histList [data-h="${k}"]`)].filter(c=>c.checked);
 const roleOf=c=>c.closest('.hrow').querySelector('.hrole');
+/* righe occupate da nominativi che non compaiono in questo elenco (scritti a mano, altra squadra...) */
+function histBase(k){
+  const f=histFree(histTarget(HIST.t,HIST.where)),was=document.querySelectorAll(`#histList [data-h="${k}"][data-at]`).length;
+  return (k==='p'?16-f.p:5-f.o)-was;
+}
+function histChanges(){
+  const all=[...document.querySelectorAll('#histList [data-h]')];
+  return {add:all.filter(c=>c.checked&&c.dataset.at===undefined),
+    del:all.filter(c=>!c.checked&&c.dataset.at!==undefined),
+    move:all.filter(c=>c.dataset.h==='o'&&c.checked&&c.dataset.at!==undefined&&roleOf(c).value!==c.dataset.at)};
+}
 function histCount(){
-  const f=histFree(histTarget(HIST.t,HIST.where)),p=histBoxes('p').length,offs=histBoxes('o'),o=offs.length;
+  const p=histBase('p')+histBoxes('p').length,offs=histBoxes('o'),o=histBase('o')+offs.length;
   const roles=offs.map(c=>roleOf(c).value),dup=roles.some((r,i)=>roles.indexOf(r)!==i);
-  $('histCount').innerHTML=`<span>Giocatori: <b>${16-f.p+p}/16</b></span><span>Ufficiali: <b>${5-f.o+o}/5</b></span>`;
+  $('histCount').innerHTML=`<span class="${p>=16?'full':''}">Giocatori: <b>${p}/16</b></span><span class="${o>=5?'full':''}">Ufficiali: <b>${o}/5</b></span>`;
   $('histWarn').textContent=dup?'Due ufficiali hanno lo stesso ruolo: cambiane uno.':'';
-  $('histOk').disabled=!(p||o)||dup;
-  $('histOk').textContent=p||o?`Inserisci ${p+o} nominativ${p+o===1?'o':'i'}`:'Inserisci';
+  const c=histChanges(),na=c.add.length,nd=c.del.length,nm=c.move.length;
+  $('histOk').disabled=!(na||nd||nm)||dup;
+  $('histOk').textContent=nd||nm?`Aggiorna distinta (${[na?'+'+na:'',nd?'−'+nd:'',nm?(nm===1?'1 ruolo':nm+' ruoli'):''].filter(Boolean).join(', ')})`:na?`Inserisci ${na} nominativ${na===1?'o':'i'}`:'Inserisci';
 }
 function histAlert(msg){$('histAlertTxt').textContent=msg;$('histAlert').classList.remove('hidden');}
 $('histAlertOk').onclick=()=>$('histAlert').classList.add('hidden');
@@ -1811,8 +1826,8 @@ function freeRole(c){
 }
 /* true se la spunta è ammessa; altrimenti la toglie */
 function histAccept(c){
-  const f=histFree(histTarget(HIST.t,HIST.where)),k=c.dataset.h;
-  if(histBoxes(k).length>(k==='p'?f.p:f.o)){c.checked=false;return false;}
+  const k=c.dataset.h;
+  if(histBase(k)+histBoxes(k).length>(k==='p'?16:5)){c.checked=false;return false;}
   if(k==='o')freeRole(c);
   return true;
 }
@@ -1821,24 +1836,33 @@ $('histTeam').onchange=e=>{HIST.key=e.target.value;renderHist();};
 $('histClose').onclick=$('histCancel').onclick=()=>$('histModal').classList.add('hidden');
 $('histNone').onclick=()=>{document.querySelectorAll('#histList [data-h]:not(:disabled)').forEach(c=>c.checked=false);histCount();};
 $('histLast').onclick=()=>{
-  const all=[...document.querySelectorAll('#histList [data-h]:not(:disabled)')];all.forEach(c=>c.checked=false);
+  const news=[...document.querySelectorAll('#histList [data-h]:not([data-at])')];news.forEach(c=>c.checked=false);
   const out=new Set();
-  all.forEach(c=>{const x=(c.dataset.h==='p'?HIST.ppl.players:HIST.ppl.officials)[c.dataset.i];if(!x.last)return;c.checked=true;if(!histAccept(c))out.add(c.dataset.h);});
+  news.forEach(c=>{const x=(c.dataset.h==='p'?HIST.ppl.players:HIST.ppl.officials)[c.dataset.i];if(!x.last)return;c.checked=true;if(!histAccept(c))out.add(c.dataset.h);});
   histCount();
   if(out.size)histAlert((out.has('p')?HMAX_P:HMAX_O)+' Alcuni convocati dell\'ultima gara non sono stati spuntati.');
 };
 $('histOk').onclick=()=>{
-  const T=histTarget(HIST.t,HIST.where),pick=k=>[...document.querySelectorAll(`#histList [data-h="${k}"]:checked:not(:disabled)`)].map(c=>(k==='p'?HIST.ppl.players:HIST.ppl.officials)[c.dataset.i]);
+  const c=histChanges();
+  if(c.del.length>1&&!confirm(`Stai per togliere ${c.del.length} nominativi dalla distinta. Confermi?`))return;
+  let T=histTarget(HIST.t,HIST.where);
   const set=(el,v)=>{el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));};
+  const clear=r=>{if(r.num){delete r.num.dataset.id;set(r.num,'');}else delete r.name.dataset.id;set(r.name,'');};
+  const who=x=>(x.dataset.h==='p'?HIST.ppl.players:HIST.ppl.officials)[x.dataset.i];
+  /* prima si liberano le righe (rimossi e ufficiali che cambiano ruolo), poi si scrive */
+  const moved=c.move.map(x=>({slot:Number(roleOf(x).value),text:T.officials[x.dataset.at].name.value}));
+  [...c.del,...c.move].forEach(x=>clear((x.dataset.h==='p'?T.players:T.officials)[x.dataset.at]));
+  const newOff=c.add.filter(x=>x.dataset.h==='o').map(x=>({slot:Number(roleOf(x).value),text:who(x).name}));
+  T=histTarget(HIST.t,HIST.where);
+  [...moved,...newOff].forEach(o=>{const r=T.officials[o.slot];if(r&&!r.locked&&!r.name.value.trim())set(r.name,o.text);});
   const used=new Set(T.players.map(r=>r.num.value.trim()).filter(Boolean));let dropped=0;
-  const players=pick('p').sort((a,b)=>Number(a.num||999)-Number(b.num||999)||a.name.localeCompare(b.name,'it'));
+  const players=c.add.filter(x=>x.dataset.h==='p').map(who).sort((a,b)=>Number(a.num||999)-Number(b.num||999)||a.name.localeCompare(b.name,'it'));
   const slots=T.players.filter(r=>!r.locked&&!r.name.value.trim()&&!r.num.value.trim());
   players.forEach((x,i)=>{const r=slots[i];if(!r)return;let n=x.num;if(n&&used.has(n)){n='';dropped++;}if(n)used.add(n);set(r.num,n);set(r.name,x.name);});
-  const off=histBoxes('o');off.forEach(c=>{const x=HIST.ppl.officials[c.dataset.i],r=T.officials[Number(roleOf(c).value)];if(r&&!r.locked&&!r.name.value.trim())set(r.name,x.name);});
   const cur=T.nameEl.value.trim(),full=HIST.teams[HIST.key].name;
-  if(!cur||/^Squadra [AB]$/.test(cur)||(cur!==full&&cur.length>2&&full.toLocaleLowerCase('it').includes(cur.toLocaleLowerCase('it'))))set(T.nameEl,full);   // nome completo, per non sdoppiare la squadra nelle statistiche
+  if(c.add.length&&(!cur||/^Squadra [AB]$/.test(cur)||(cur!==full&&cur.length>2&&full.toLocaleLowerCase('it').includes(cur.toLocaleLowerCase('it')))))set(T.nameEl,full);   // nome completo, per non sdoppiare la squadra nelle statistiche
   $('histModal').classList.add('hidden');
-  toast(`Inseriti ${players.length} giocatori e ${off.length} ufficiali.`+(dropped?` ${dropped} numeri già usati lasciati vuoti.`:'')+' Controlla i numeri di maglia'+(HIST.where==='roster'?' e premi Salva.':'.'),false,6500);
+  toast(`Distinta aggiornata: ${c.add.length} inseriti, ${c.del.length} tolti.`+(dropped?` ${dropped} numeri già usati lasciati vuoti.`:'')+' Controlla i numeri di maglia'+(HIST.where==='roster'?' e premi Salva.':'.'),false,6500);
 };
 document.addEventListener('click',ev=>{const a=ev.target.closest('[data-hist]'),b=ev.target.closest('[data-rhist]');if(a)openHist(a.dataset.hist,'setup');else if(b)openHist(b.dataset.rhist,'roster');});
 /* ============ statistiche arbitri ============ */
