@@ -261,6 +261,7 @@ input[type=date]::-webkit-calendar-picker-indicator{margin-left:auto}
 #calBody{max-height:52vh;overflow:auto;-webkit-overflow-scrolling:touch}
 .agroup summary .calbtn{width:auto;margin:0 0 0 12px;vertical-align:middle}
 div.pickrow.done{opacity:1}.pickrow .pright{display:flex;flex-direction:column;gap:4px;align-items:flex-end}.pickrow .pres{font-size:16px;color:var(--lime)}.pickrow .pright button{width:auto;margin:0;white-space:nowrap}
+#tetaModal{position:fixed;inset:0;background:rgba(3,8,16,.82);z-index:135;display:flex;align-items:center;justify-content:center;padding:12px}#tetaModal.hidden{display:none}
 </style>
 </head>
 <body>
@@ -289,8 +290,9 @@ div.pickrow.done{opacity:1}.pickrow .pright{display:flex;flex-direction:column;g
 <div><label for="infoScorer">Segnapunti</label><input id="infoScorer"></div>
 <div><label for="infoTimer">Cronometrista</label><input id="infoTimer"></div>
 </div>
+<div class="grid3"><div><label for="ruleModel">Modello di gara</label><select id="ruleModel"><option value="std">Standard (2 tempi)</option><option value="giov">Giovanile a 3 tempi (Under 14)</option></select></div><div><label for="rulePeriods">Numero di tempi</label><select id="rulePeriods"><option value="2">2</option><option value="3">3</option></select></div><div><label for="rulePts">Punti in classifica</label><select id="rulePts"><option value="gara">Per gara</option><option value="tempo">Per ogni tempo + totale reti</option></select></div><div><label for="ruleTo">Time-out</label><select id="ruleTo"><option value="2">Massimo 2 per tempo, 3 a gara</option><option value="1">1 per tempo</option></select></div><div><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="ruleTete" style="width:auto"> Time-out e sanzioni Te/Ta</label></div><div><button type="button" class="secondary mini" id="ruleSave">Salva come regole del campionato</button></div></div>
 <div class="grid3"><div><label for="clockMode">Visualizzazione cronometro</label><select id="clockMode"><option value="upc" selected>In avanti continuo (00:00 → 60:00)</option><option value="up">In avanti per tempo (00:00 → 30:00 in ogni tempo)</option><option value="down">Conto alla rovescia per tempo (30:00 → 00:00)</option></select></div><div><label for="duration1">Durata 1° tempo (minuti)</label><input id="duration1" type="number" min="1" max="90" value="30"></div><div><label for="breakDuration">Durata intervallo (minuti)</label><input id="breakDuration" type="number" min="0" max="60" value="10"></div><div><label for="duration2">Durata 2° tempo (minuti)</label><input id="duration2" type="number" min="1" max="90" value="30"></div></div>
-<div class="extra-cfg"><label style="display:flex;gap:8px;align-items:center;margin:8px 0 0"><input type="checkbox" id="extraOn" style="width:auto"> Gara con tempi supplementari (in caso di parità dopo i tempi regolamentari)</label>
+<div class="extra-cfg" id="extraCfg"><label style="display:flex;gap:8px;align-items:center;margin:8px 0 0"><input type="checkbox" id="extraOn" style="width:auto"> Gara con tempi supplementari (in caso di parità dopo i tempi regolamentari)</label>
 <div id="extraBox" class="grid3 hidden"><div style="grid-column:1/-1"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="shootOn" style="width:auto" checked> Tiri da 7 metri se ancora in parità dopo i supplementari (5 tiri per squadra, poi a oltranza)</label></div><div><label for="durationX">Durata di ogni tempo supplementare (minuti)</label><input id="durationX" type="number" min="1" max="30" value="5"></div><div><label for="breakX">Intervallo tra i supplementari (minuti)</label><input id="breakX" type="number" min="0" max="10" value="1"></div></div></div>
 <p class="small">Nel referto i tempi degli eventi sono sempre quelli cumulati di gara (es. 42:15 = 12:15 del 2° tempo), qualunque sia la visualizzazione scelta.</p>
 <div class="grid2">
@@ -352,7 +354,8 @@ div.pickrow.done{opacity:1}.pickrow .pright{display:flex;flex-direction:column;g
 <div id="rosterModal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="rosterTitle"><div class="modal" style="max-width:980px;margin:auto"><div class="modal-head"><h2 id="rosterTitle">Modifica distinte</h2><button class="secondary" id="rosterCancel">✕ Chiudi</button></div><p class="small">Correggi nomi e numeri: le modifiche valgono anche per gli eventi già registrati. Chi ha eventi (●) non può essere eliminato, solo corretto. Le righe vuote servono per aggiungere giocatori o ufficiali.</p><div class="grid2 glfil"><div><label for="rosterChamp">Campionato e girone</label><input id="rosterChamp" placeholder="Es. Serie B Maschile - Girone A"></div><div><label for="rosterSeason">Stagione sportiva</label><input id="rosterSeason" placeholder="Es. 2026/2027"></div></div><div class="roster-grid" id="rosterBody"></div><input type="file" id="rosterLogoFile" accept="image/*" class="hidden"><div class="actions"><button class="primary" id="rosterSave">Salva modifiche</button></div></div></div>
 <div id="shootModal" class="hidden" role="dialog" aria-modal="true"><div class="modal" style="max-width:560px;margin:auto"><div class="modal-head"><h2>Tiri da 7 metri</h2><button class="secondary" id="shootClose">Chiudi</button></div><div id="shootBody"></div></div></div>
 <div id="undoModal" class="hidden" role="dialog" aria-modal="true"><div class="modal" style="max-width:480px;margin:auto"><div class="modal-head"><h2>Annullare l'ultimo evento?</h2></div><p id="undoLastMsg"></p><div class="actions"><button class="danger" id="undoLastYes">Sì, annulla evento</button><button class="secondary" id="undoLastNo">No, mantieni</button></div></div></div>
-<div id="pickModal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="pickTitle"><div class="modal" style="max-width:720px;margin:auto;width:100%;max-height:92vh;display:flex;flex-direction:column"><div class="modal-head"><h2 id="pickTitle">Scegli da calendario</h2><button class="secondary" id="pickClose">✕ Chiudi</button></div><div class="grid2 glfil"><div><label for="pickChamp">Campionato</label><select id="pickChamp"></select></div><div><label for="pickTeam">Squadra</label><select id="pickTeam"></select></div></div><div class="actions left"><button type="button" class="secondary mini hidden" id="pickPdf">📄 PDF originale</button><span class="small hidden" id="pickNoPdf">Per avere il PDF originale reimporta questo calendario.</span></div><div id="pickList"></div><div class="actions left" id="pickTools"><button class="secondary mini" data-calimport>Importa calendario</button><button class="danger mini" id="pickDel">Elimina calendario</button></div></div></div>
+<div id="tetaModal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="tetaTitle"><div class="modal" style="max-width:480px;margin:auto;width:100%"><div class="modal-head"><h2 id="tetaTitle">Time-out Te/Ta</h2><button class="secondary" id="tetaCancel">✕ Chiudi</button></div><p id="tetaMsg"></p><div class="actions" id="tetaAsk"><button class="primary" id="tetaYes">Sì, infrazione</button><button class="secondary" id="tetaNo">No</button></div><div id="tetaPlayer" class="hidden"><label for="tetaSel">Atleta</label><select id="tetaSel"></select><div class="actions"><button class="primary" id="tetaOk">Assegna 2'</button></div></div></div></div>
+<div id="pickModal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="pickTitle"><div class="modal" style="max-width:720px;margin:auto;width:100%;max-height:92vh;display:flex;flex-direction:column"><div class="modal-head"><h2 id="pickTitle">Scegli da calendario</h2><button class="secondary" id="pickClose">✕ Chiudi</button></div><div class="grid2 glfil"><div><label for="pickChamp">Campionato</label><select id="pickChamp"></select></div><div><label for="pickTeam">Squadra</label><select id="pickTeam"></select></div></div><label for="pickPlace">Impianto</label><select id="pickPlace"></select><div class="actions left"><button type="button" class="secondary mini hidden" id="pickPdf">📄 PDF originale</button><span class="small hidden" id="pickNoPdf">Per avere il PDF originale reimporta questo calendario.</span></div><div id="pickList"></div><div class="actions left" id="pickTools"><button class="secondary mini" data-calimport>Importa calendario</button><button class="danger mini" id="pickDel">Elimina calendario</button></div></div></div>
 <div id="calModal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="calTitle"><div class="modal" style="max-width:720px;margin:auto;width:100%"><div class="modal-head"><h2 id="calTitle">Importa calendario</h2><button class="secondary" id="calCancel">✕ Chiudi</button></div><p class="small" id="calFileName"></p><div class="grid2"><div><label for="calChampSel">Campionato e girone</label><select id="calChampSel"></select><input id="calChampNew" class="hidden" placeholder="Es. Serie B Maschile - Girone A" aria-label="Nuovo campionato"></div><div><label for="calSeason">Stagione sportiva</label><input id="calSeason"></div></div><div id="calBody"></div><div class="actions"><button class="primary" id="calSave" disabled>Salva</button></div></div></div>
 <div id="offModal" class="hidden" role="dialog" aria-modal="true"><div class="modal" style="max-width:720px;margin:auto"><div class="modal-head"><h2>Importa referti ufficiali FIGH</h2></div><p class="small">Verranno importati come «solo statistiche»: risultato, reti, ammonizioni, esclusioni e squalifiche dei giocatori. Controlla gli avvisi prima di salvare.</p><div id="offTools" class="actions left hidden"><button class="secondary" id="offExcl">Escludi con anomalie</button><button class="secondary" id="offAll">Seleziona tutti i regolari</button></div><div id="offBody"></div><div class="actions"><button class="primary" id="offSave" disabled>Salva</button><button class="secondary" id="offCancel">Chiudi</button></div></div></div>
 <div id="timeModal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="timeTitle"><div class="modal" style="max-width:480px;margin:auto"><div class="modal-head"><h2 id="timeTitle">Modifica tempo</h2></div><p id="timeMsg"></p><label for="timeVal">Tempo dell'evento (mm:ss)</label><input id="timeVal" type="text" inputmode="numeric" autocomplete="off" placeholder="mm:ss"><div id="timeStartRow" class="hidden"><label for="timeStart">Inizio dei 2' (mm:ss) – il rientro è 2' dopo</label><input id="timeStart" type="text" inputmode="numeric" autocomplete="off" placeholder="mm:ss"></div><div id="timeInfRow" class="hidden"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="timeInf" style="width:auto"> Comporta inferiorità numerica (2')</label><p class="small">Togli la spunta se il rosso è stato dato prima dell'incontro o durante l'intervallo.</p></div><p id="timeErr" class="small" style="color:var(--orange);min-height:1.2em"></p><div class="actions"><button class="primary" id="timeOk">Salva tempo</button><button class="secondary" id="timeCancel">Annulla</button></div></div></div>
@@ -420,7 +423,11 @@ let toastTimer=null;
 function toast(msg,warn=false,ms=4200){const t=$('toast');t.textContent=msg;t.className=warn?'warn':'';clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.add('hidden'),ms);}
 const isExclusion=e=>e.type==="Esclusione 2'"||e.type==="Espulsione 2'";
 const isRedPen=e=>e.type==='Cartellino rosso'&&!e.automatic&&!e.noInf;   // rosso con 2' di inferiorità (non automatico, non "senza inferiorità")
-const isPen=e=>isExclusion(e)||isRedPen(e);
+/* sanzioni tecnico/tattiche: 2' di inferiorità, ma fuori dal conteggio disciplinare */
+const TO_TT='T.O. Te/Ta',AMM_TT='Ammonizione Te/Ta',EX_TT="2' Te/Ta";
+const isTT=e=>e.type===TO_TT||e.type===AMM_TT||e.type===EX_TT;
+const isPen=e=>isExclusion(e)||isRedPen(e)||e.type===EX_TT;
+const nper=(m=match)=>(m&&m.config&&m.config.periods===3)?3:2;
 function noInferiorityNow(){
   if(mode!=='live')return true;
   if(clock.phase==='break')return true;
@@ -473,12 +480,12 @@ const scoreOf=(m,t)=>(m.statsOnly&&m.final)?m.final[t]:m.events.filter(e=>e.team
 /* ============ cronometro (basato su timestamp, non sui tick) ============ */
 const cfg=()=>match.config;
 const xc=()=>(match&&match.config&&match.config.extra)||{on:false,dur:300,brk:60};
-const periodDur=p=>p===1?cfg().duration1:p===2?cfg().duration2:xc().dur;
+const periodDur=p=>p===1?cfg().duration1:p===2?cfg().duration2:nper()===3?cfg().duration1:xc().dur;
 const periodStart=p=>p<=1?0:p===2?cfg().duration1:p===3?cfg().duration1+cfg().duration2:cfg().duration1+cfg().duration2+xc().dur;
-const periodOfAbs=a=>{const c=cfg();if(a<=c.duration1)return 1;if(!xc().on||a<=c.duration1+c.duration2)return 2;return a<=c.duration1+c.duration2+xc().dur?3:4;};
-const perLabel=p=>({1:'1T',2:'2T',3:'1TS',4:'2TS'}[Number(p)]||String(p)+'T');
+const periodOfAbs=a=>{const c=cfg();if(a<=c.duration1)return 1;if(nper()===3)return a<=c.duration1+c.duration2?2:3;if(!xc().on||a<=c.duration1+c.duration2)return 2;return a<=c.duration1+c.duration2+xc().dur?3:4;};
+const perLabel=(p,m=match)=>Number(p)===3&&nper(m)===3?'3T':({1:'1T',2:'2T',3:'1TS',4:'2TS'}[Number(p)]||String(p)+'T');
 const isTied=()=>scoreOf(match,'A')===scoreOf(match,'B');
-const regScore=t=>match.events.filter(e=>e.team===t&&e.type==='Gol'&&Number(e.period||1)<=2).length+(match.scoreAdj?.[t]||0);
+const regScore=t=>match.events.filter(e=>e.team===t&&e.type==='Gol'&&Number(e.period||1)<=nper()).length+(match.scoreAdj?.[t]||0);
 const curDur=()=>clock.phase==='break'?(clock.period===3?xc().brk:cfg().breakDuration):periodDur(clock.period);
 const elapsedMs=()=>clock.baseMs+(clock.running?Date.now()-clock.startedAt:0);
 const elapsedSecs=()=>Math.floor(elapsedMs()/1000);
@@ -516,14 +523,14 @@ function pauseClock(){
 }
 function endOfSegment(){
   pauseClock();clock.baseMs=curDur()*1000;
-  if(clock.period===1&&clock.phase==='play'){clock.phase='break';clock.baseMs=0;toast('Primo tempo terminato. Inizia l’intervallo.',true,7000);}
-  else if(clock.period===3&&clock.phase==='play'){clock.phase='break';clock.baseMs=0;toast('1° tempo supplementare terminato. Inizia l’intervallo.',true,7000);}
-  else if(clock.phase==='break'){toast(`Intervallo terminato. Premi “${clock.period===3?'Inizia 2° T supplementare':'Inizia 2° tempo'}” per proseguire.`,true,7000);}
+  if(clock.phase==='play'&&breakAfter()){const p=clock.period,sup=nper()===2&&p===3;clock.phase='break';clock.baseMs=0;toast(`${sup?'1° tempo supplementare':p+'° tempo'} terminato. Inizia l’intervallo.`,true,7000);}
+  else if(clock.phase==='break'){toast(`Intervallo terminato. Premi “${periodBtnLabel()}” per proseguire.`,true,7000);}
   else if(clock.period===2&&xc().on&&isTied())toast('Pareggio al termine dei tempi regolamentari: premi “Inizia 1° T supplementare”.',true,9000);
   else if(clock.period===4&&shootNeeded())toast('Ancora pari dopo i supplementari: premi “Tiri da 7 metri”.',true,9000);
   else toast('Tempo di gioco terminato.',true,7000);
   beep();saveLive();updateClock();
 }
+const breakAfter=()=>nper()===3?clock.period<3:(clock.period===1||clock.period===3);
 function tick(){
   if(!match||mode!=='live')return;
   if(clock.running&&elapsedMs()>=curDur()*1000){endOfSegment();return;}
@@ -533,7 +540,8 @@ function tick(){
 setInterval(tick,200);
 function periodBtnLabel(){
   const p=clock.period;
-  if(clock.phase==='break')return p===3?'Inizia 2° T supplementare':'Inizia 2° tempo';
+  if(clock.phase==='break')return p===3?'Inizia 2° T supplementare':`Inizia ${p+1}° tempo`;
+  if(nper()===3)return p<3?'Avvia intervallo':'Fine partita';
   if(p===1)return 'Avvia intervallo';
   if(p===2)return (xc().on&&elapsedSecs()>=periodDur(2)&&isTied())?'Inizia 1° T supplementare':'Fine partita';
   if(p===3)return 'Avvia intervallo';
@@ -544,13 +552,15 @@ function updateClock(){
   if(!match){return;}
   const shown=mode==='review'?clockShown():clockShown();
   $('clock').textContent=mmss(shown);
-  $('periodLabel').textContent=clock.phase==='break'?'INTERVALLO':({1:'1° TEMPO',2:'2° TEMPO',3:'1° T SUPPL.',4:'2° T SUPPL.'}[clock.period]);
+  $('periodLabel').textContent=clock.phase==='break'?'INTERVALLO':({1:'1° TEMPO',2:'2° TEMPO',3:nper()===3?'3° TEMPO':'1° T SUPPL.',4:'2° T SUPPL.'}[clock.period]);
   {const hs=$('halfScore');
-   if(clock.period>=2&&!(clock.period===2&&clock.phase==='break')){const g=t=>match.events.filter(e=>e.team===t&&e.type==='Gol'&&Number(e.period||1)===1).length;
+   if(nper()===3){const done=clock.phase==='break'?clock.period:clock.period-1;
+     hs.textContent=Array.from({length:done},(_,i)=>`${i+1}° T: ${['A','B'].map(t=>periodGoals(match,t,i+1)).join(' – ')}`).join(' · ');hs.classList.toggle('hidden',!done);}
+   else if(clock.period>=2&&!(clock.period===2&&clock.phase==='break')){const g=t=>match.events.filter(e=>e.team===t&&e.type==='Gol'&&Number(e.period||1)===1).length;
      const txt=clock.period>=3?`TEMPI REGOLAMENTARI: ${regScore('A')} – ${regScore('B')}`:`1° TEMPO: ${g('A')} – ${g('B')}`;if(hs.textContent!==txt)hs.textContent=txt;if(match.shoot&&match.shoot.kicks&&match.shoot.kicks.length){const c=shootCalc(match.shoot);hs.textContent=txt+` · CON RIGORI: ${finalOf(match,'A')} – ${finalOf(match,'B')}`;}hs.classList.remove('hidden');}
    else hs.classList.add('hidden');}
   $('periodBtn').textContent=periodBtnLabel();
-  document.querySelectorAll('[data-event="Timeout"]').forEach(b=>{const off=clock.period>=3&&mode==='live';b.disabled=off;b.title=off?'Timeout non previsti nei tempi supplementari':'';});
+  document.querySelectorAll('[data-event="Timeout"]').forEach(b=>{const off=nper()===2&&clock.period>=3&&mode==='live';b.disabled=off;b.title=off?'Timeout non previsti nei tempi supplementari':'';});
   $('playPause').textContent=clock.running?'Ⅱ Pausa':'▶ Avvia';
   const rv=mode==='review';
   ['playPause','periodBtn','resetClock','toggleClockEdit'].forEach(id=>$(id).disabled=rv);
@@ -585,8 +595,8 @@ $('periodBtn').onclick=()=>{
   pauseClock();
   if(clock.phase==='break'){clock.phase='play';clock.period=clock.period+1;clock.baseMs=0;}
   else if(label==='Inizia 1° T supplementare'){clock.period=3;clock.phase='play';clock.baseMs=0;}
-  else if(clock.period===1||clock.period===3){clock.phase='break';clock.baseMs=0;}
-  else toast('Il secondo tempo è terminato. Usa “Concludi e archivia” per chiudere e archiviare la partita.',true);
+  else if(breakAfter()){clock.phase='break';clock.baseMs=0;}
+  else toast('Il tempo di gioco è terminato. Usa “Concludi e archivia” per chiudere e archiviare la partita.',true);
   undoPeriod=snap;
   showUndoPeriod(`Hai premuto «${label}»${snap.running?': il cronometro è stato fermato':''}.`);
   updateClock();saveLive();
@@ -645,7 +655,7 @@ function addEvent(t,type,person,kind,extra){
   const ev={id:newId(),period:info.period,abs:info.abs,seconds:info.abs,time:mmss(info.abs),team:t,teamName:match.teams[t].name,
     pid:person?.id||'',player:person?.name||'',personType:person?(kind||'Giocatore'):'Squadra',type,...(extra||{})};
   if(type==='Cartellino rosso'&&!(extra&&extra.automatic)){if(noInferiorityNow())ev.noInf=true;else ev.pend=true;}
-  if(isExclusion(ev))ev.pend=true;   // la penalità parte con il pulsante «Avvia 2'» (alla ripresa del gioco)
+  if(isExclusion(ev)||type===EX_TT)ev.pend=true;   // la penalità parte con il pulsante «Avvia 2'» (alla ripresa del gioco)
   match.events.unshift(ev);
   if(isExclusion(ev)&&ev.personType==='Giocatore'&&exclCount(t,ev.pid)===3){
     match.events.unshift({id:newId(),period:info.period,abs:info.abs,seconds:info.abs,time:ev.time,team:t,teamName:ev.teamName,pid:ev.pid,player:ev.player,personType:'Giocatore',type:'Cartellino rosso',automatic:true,reason:'Terza esclusione da 2 minuti',sourceExclusionId:ev.id});
@@ -660,10 +670,11 @@ function doEvent(t,ev,opts={}){
   {const sg=`${t}|${ev}|${($('sel'+t)||{}).value||''}`,now=Date.now();if(lastEvSig&&lastEvSig.sg===sg&&now-lastEvSig.t<1500){toast('Doppio tocco ignorato: evento identico appena registrato.',true,2500);return;}lastEvSig={sg,t:now};}
   let extra=null;if(ev==='Gol 7m'){ev='Gol';extra={sevenM:true};}
   if(ev==='Timeout'){
-    if(mode==='live'&&clock.period>=3){toast('Timeout non previsti nei tempi supplementari.',true,5000);return;}
+    if(mode==='live'&&nper()===2&&clock.period>=3){toast('Timeout non previsti nei tempi supplementari.',true,5000);return;}
     if(timeoutCount(t)>=3)return;
     const per=mode==='review'?null:clock.period;
-    if(per!=null&&timeoutCount(t,per)>=2){alert(`ERRORE: ${match.teams[t].name} ha già utilizzato i 2 timeout previsti per il ${per}° tempo. Non è possibile registrarne un altro (massimo 2 per tempo e 3 a partita).`);return;}
+    const mx=toPer(match);
+    if(per!=null&&timeoutCount(t,per)>=mx){alert(`ERRORE: ${match.teams[t].name} ha già utilizzato ${mx===1?'il timeout previsto':'i 2 timeout previsti'} per il ${per}° tempo. Non è possibile registrarne un altro (massimo ${mx} per tempo e 3 a partita).`);return;}
     const wasRunning=mode==='live'&&clock.running;
     const added=addEvent(t,ev,null,'Squadra');
     if(added&&mode==='live'){match.toTimer={id:added.id,team:t,name:match.teams[t].name,startAt:null,doneAt:null};saveLive();renderToTimer();}
@@ -740,7 +751,7 @@ function anomalyOf(ev){
   const dq=mine.find(x=>(x.type==='Cartellino rosso'||x.type==='Cartellino blu')&&x.abs<=a);
   if(dq)return `è già squalificato (${dq.type==='Cartellino blu'?'cartellino blu':'cartellino rosso'} al ${dq.time})`;
   if(ev.type==='Gol'||ev.type==='7 metri'){
-    const ex=mine.find(x=>{if(!isExclusion(x)||x.abs>a)return false;const st=penStart(x);return st==null||a<st+PEN_SECS;});
+    const ex=mine.find(x=>{if(!(isExclusion(x)||x.type===EX_TT)||x.abs>a)return false;const st=penStart(x);return st==null||a<st+PEN_SECS;});
     if(ex){const st=penStart(ex);return st==null?`sta scontando un'esclusione da 2' (registrata al ${ex.time}, non ancora avviata)`:`sta scontando un'esclusione da 2' fino al ${mmss(st+PEN_SECS)}`;}
   }
   return '';
@@ -761,7 +772,7 @@ let fixId=null;
 function openFix(id,why){
   const e=match&&match.events.find(x=>x.id===id);if(!e||e.automatic)return;
   fixId=id;
-  const ppl=getPeople(e.team).filter(p=>e.type==='Gol'||e.type==='7 metri'?p.kind==='Giocatore':true);
+  const ppl=getPeople(e.team).filter(p=>e.type==='Gol'||e.type==='7 metri'||e.type===EX_TT?p.kind==='Giocatore':true);
   const label=isExclusion(e)?"Esclusione 2'":e.type==='Gol'&&e.sevenM?'Gol 7m':e.type==='7 metri'?'7m non segnato':e.type;
   $('fixTitle').textContent=why?'⚠ Evento da verificare':'Cambia giocatore';
   $('fixMsg').innerHTML=why?`<b>${esc(label)} registrato</b> (${esc(perLabel(e.period))} ${esc(e.time)}, ${esc(e.teamName)}) ma <b>${esc(e.player)}</b> ${esc(why)}. Hai sbagliato giocatore? Sceglilo qui sotto: il minuto dell'evento resta invariato.`:`<b>${esc(label)}</b> – ${esc(e.period)}T ${esc(e.time)} – ${esc(e.teamName)}${e.player?' (ora: '+esc(e.player)+')':''}. Il minuto dell'evento resta invariato.`;
@@ -895,6 +906,34 @@ $('eventRows').addEventListener('click',ev=>{const b=ev.target.closest('[data-ti
 
 /* ============ timer esclusioni da 2 minuti ============ */
 /* Basato sul tempo di gioco cumulato: si ferma col cronometro, passa l'intervallo e prosegue nel 2° tempo. */
+/* T.O. Te/Ta: la squadra che segnala; la sanzione va sempre all'avversaria: prima ammonizione, poi 2' a un atleta */
+let tetaTeam=null;
+function tetaCall(t){
+  if(!match||match.events.filter(e=>e.team===t&&e.type===TO_TT).length>=2)return;
+  const wasRunning=mode==='live'&&clock.running;
+  if(!addEvent(t,TO_TT,null,'Squadra'))return;
+  if(wasRunning){pauseClock();saveLive();}
+  tetaTeam=t==='A'?'B':'A';
+  $('tetaMsg').innerHTML=`Time-out Te/Ta di <b>${esc(match.teams[t].name)}</b>. Infrazione rilevata a <b>${esc(match.teams[tetaTeam].name)}</b>?`;
+  $('tetaAsk').classList.remove('hidden');$('tetaPlayer').classList.add('hidden');$('tetaModal').classList.remove('hidden');
+}
+function closeTeta(){$('tetaModal').classList.add('hidden');tetaTeam=null;}
+$('tetaNo').onclick=closeTeta;$('tetaCancel').onclick=closeTeta;
+$('tetaYes').onclick=()=>{
+  const o=tetaTeam;if(!o||!match)return;
+  if(!match.events.some(e=>e.team===o&&e.type===AMM_TT)){
+    if(addEvent(o,AMM_TT,null,'Squadra'))toast(`${AMM_TT} al Responsabile di ${match.teams[o].name}.`,true,6000);
+    closeTeta();return;
+  }
+  $('tetaMsg').innerHTML=`Infrazione ripetuta: <b>2' Te/Ta</b> a un atleta di <b>${esc(match.teams[o].name)}</b>, indicato dal Responsabile.`;
+  $('tetaSel').innerHTML='<option value="">— Scegli l\'atleta —</option>'+getPeople(o).filter(p=>p.kind==='Giocatore').map(p=>`<option value="${esc(p.id)}">${esc(p.label)}</option>`).join('');
+  $('tetaAsk').classList.add('hidden');$('tetaPlayer').classList.remove('hidden');
+};
+$('tetaOk').onclick=()=>{
+  const o=tetaTeam,p=o&&getPeople(o).find(x=>x.id===$('tetaSel').value);
+  if(!p){toast('Scegli prima l\'atleta dall\'elenco.',true);return;}
+  closeTeta();addEvent(o,EX_TT,p.obj,'Giocatore');
+};
 const PEN_SECS=120;
 const penSeen=new Set();
 const penStart=e=>e.pstart!=null?e.pstart:(e.pend?null:e.abs);   // null = non ancora avviata (eventi vecchi: parte dall'evento)
@@ -920,7 +959,7 @@ function renderPenalties(){
   ['A','B'].forEach(t=>{
     const act=activePenalties(t);act.forEach(p=>activeIds.add(p.e.id));
     $('pen'+t).innerHTML=act.length?`<div class="onfield">In campo: <b>${Math.max(0,7-act.length)}</b> su 7 (−${act.length})</div>`+act.map(p=>{
-      const who=esc(p.e.player||'Ufficiale'),lab=isRedPen(p.e)?'Rosso':"2'";
+      const who=esc(p.e.player||'Ufficiale'),lab=isRedPen(p.e)?'Rosso':p.e.type===EX_TT?EX_TT:"2'";
       if(p.st==null)return `<span class="chip wait">${lab} · ${who} · in attesa <button class="mini pen-go" data-pstart="${p.e.id}">▶ Avvia 2'</button></span>`;
       return `<span class="chip${p.rem<=15?' soon':''}">${lab} · ${who} · ${mmss(p.rem)} · rientro ${mmss(p.st+PEN_SECS)} <button class="mini pen-rs" data-prst="${p.e.id}" title="Riporta in attesa di avvio" aria-label="Riporta in attesa">↺</button></span>`;}).join(''):'';
   });
@@ -940,14 +979,17 @@ function renderEventActions(){
   ['A','B'].forEach(t=>{
     const div=document.createElement('div');div.className='event-card';
     const cls={'Cartellino giallo':'card-yellow','Cartellino rosso':'card-red','Cartellino blu':'card-blue'};
-    div.innerHTML=`<h3>${esc(match.teams[t].name)}</h3><label for="sel${t}">Giocatore / ufficiale</label><select id="sel${t}"><option value="">— Seleziona giocatore o ufficiale —</option><optgroup label="Giocatori">${getPeople(t).filter(p=>p.kind==='Giocatore').map(p=>`<option value="${esc(p.label)}">${esc(p.label)}</option>`).join('')}</optgroup><optgroup label="Ufficiali">${getPeople(t).filter(p=>p.kind==='Ufficiale').map(p=>`<option value="${esc(p.label)}">${esc(p.label)}</option>`).join('')}</optgroup></select><input id="pick${t}" type="hidden"><div class="row" style="margin-top:10px">${EVENT_BUTTONS.map(e=>e==='Timeout'?`<button class="secondary timeout-button" data-team="${t}" data-event="Timeout"><span>Timeout</span><span class="timeout-lights" role="img" aria-label="Tre indicatori dei timeout"><i class="timeout-light"></i><i class="timeout-light"></i><i class="timeout-light"></i></span><span class="timeout-count">0/3</span></button>`:`<button class="secondary ${cls[e]||''}" data-team="${t}" data-event="${esc(e)}">${esc(EVENT_LABEL[e]||e)}</button>`).join('')}</div>`;
+    div.innerHTML=`<h3>${esc(match.teams[t].name)}</h3><label for="sel${t}">Giocatore / ufficiale</label><select id="sel${t}"><option value="">— Seleziona giocatore o ufficiale —</option><optgroup label="Giocatori">${getPeople(t).filter(p=>p.kind==='Giocatore').map(p=>`<option value="${esc(p.label)}">${esc(p.label)}</option>`).join('')}</optgroup><optgroup label="Ufficiali">${getPeople(t).filter(p=>p.kind==='Ufficiale').map(p=>`<option value="${esc(p.label)}">${esc(p.label)}</option>`).join('')}</optgroup></select><input id="pick${t}" type="hidden"><div class="row" style="margin-top:10px">${EVENT_BUTTONS.map(e=>e==='Timeout'?`<button class="secondary timeout-button" data-team="${t}" data-event="Timeout"><span>Timeout</span><span class="timeout-lights" role="img" aria-label="Tre indicatori dei timeout"><i class="timeout-light"></i><i class="timeout-light"></i><i class="timeout-light"></i></span><span class="timeout-count">0/3</span></button>`+(match.config.tete?`<button class="secondary" data-tete="${t}">${TO_TT} <span></span></button>`:''):`<button class="secondary ${cls[e]||''}" data-team="${t}" data-event="${esc(e)}">${esc(EVENT_LABEL[e]||e)}</button>`).join('')}</div>`;
     root.appendChild(div);
   });
-  root.querySelectorAll('button').forEach(b=>b.onclick=()=>doEvent(b.dataset.team,b.dataset.event));
+  root.querySelectorAll('button[data-event]').forEach(b=>b.onclick=()=>doEvent(b.dataset.team,b.dataset.event));
+  root.querySelectorAll('[data-tete]').forEach(b=>b.onclick=()=>tetaCall(b.dataset.tete));
   ['A','B'].forEach(t=>{const sel=$('sel'+t),inp=$('pick'+t);sel.onchange=()=>{inp.value=sel.value;};});
 }
 function renderTimeoutIndicators(){
   ['A','B'].forEach(t=>{
+    const tb=document.querySelector(`[data-tete="${t}"]`);
+    if(tb){const k=match.events.filter(e=>e.team===t&&e.type===TO_TT).length;tb.querySelector('span').textContent=`${k}/2`;tb.disabled=k>=2;}
     const n=timeoutCount(t),btn=document.querySelector(`button[data-team="${t}"][data-event="Timeout"]`);if(!btn)return;
     btn.querySelectorAll('.timeout-light').forEach((l,i)=>l.classList.toggle('active',i<n));
     btn.querySelector('.timeout-count').textContent=`${n}/3`;btn.disabled=n>=3;
@@ -956,7 +998,7 @@ function renderTimeoutIndicators(){
 function renderEvents(){
   if(!match)return;
   const list=match.events.filter(e=>filter==='all'||(filter==="Esclusione 2'"?isExclusion(e):e.type===filter));
-  $('eventRows').innerHTML=list.map(e=>`<tr><td>${esc(perLabel(e.period))} ${esc(e.time)}</td><td>${esc(e.teamName)}</td><td>${anomalyOf(e)?'<span title="Evento da verificare" style="color:var(--orange)">⚠ </span>':''}${esc(e.player||(e.type==='Gol'?'Non assegnato':'—'))}</td><td>${esc(e.personType||'Giocatore')}</td><td><span class="badge">${esc(isExclusion(e)?"Esclusione 2'":e.type==='Gol'&&e.sevenM?'Gol 7m':e.type==='7 metri'?'7m non segnato':e.type)}${e.automatic?' (automatico)':''}</span></td><td>${e.automatic?'—':`${e.personType==='Squadra'?'':`<button class="secondary mini" data-fix="${esc(e.id)}">Cambia</button> `}${(e.type==='Timeout'||isExclusion(e)||/^Cartellino/.test(e.type))?`<button class="secondary mini" data-time="${esc(e.id)}">Tempo</button> `:''}<button class="danger mini" data-annul="${esc(e.id)}">Annulla</button>`}</td></tr>`).join('')||'<tr><td colspan="6" class="small">Nessun evento registrato</td></tr>';
+  $('eventRows').innerHTML=list.map(e=>`<tr><td>${esc(perLabel(e.period))} ${esc(e.time)}</td><td>${esc(e.teamName)}</td><td>${anomalyOf(e)?'<span title="Evento da verificare" style="color:var(--orange)">⚠ </span>':''}${esc(e.player||(e.type==='Gol'?'Non assegnato':'—'))}</td><td>${esc(e.personType||'Giocatore')}</td><td><span class="badge">${esc(isExclusion(e)?"Esclusione 2'":e.type==='Gol'&&e.sevenM?'Gol 7m':e.type==='7 metri'?'7m non segnato':e.type)}${e.automatic?' (automatico)':''}</span></td><td>${e.automatic?'—':`${e.personType==='Squadra'?'':`<button class="secondary mini" data-fix="${esc(e.id)}">Cambia</button> `}${(e.type==='Timeout'||isExclusion(e)||/^Cartellino/.test(e.type)||isTT(e))?`<button class="secondary mini" data-time="${esc(e.id)}">Tempo</button> `:''}<button class="danger mini" data-annul="${esc(e.id)}">Annulla</button>`}</td></tr>`).join('')||'<tr><td colspan="6" class="small">Nessun evento registrato</td></tr>';
 }
 function playerStats(m,t,p){
   const ev=m.events.filter(e=>e.team===t&&(e.personType||'Giocatore')==='Giocatore'&&(e.pid?e.pid===p.id:e.player===p.name));
@@ -1097,9 +1139,10 @@ $('startMatch').onclick=()=>{
   if(liveExists&&!confirm('Esiste una partita in corso: verrà sostituita dalla nuova. Continuare?'))return;
   const d1=Math.max(1,Math.min(90,Number($('duration1').value)||30)),d2=Math.max(1,Math.min(90,Number($('duration2').value)||30)),br=Math.max(0,Math.min(60,Number($('breakDuration').value)||0));
   pauseClock();
+  const r=readRules(),rc=setupChamp();if(rc&&!allRules()[rc]&&(r.periods===3||r.pts==='tempo'))saveRules();
   match={v:2,id:Date.now(),date:new Date().toISOString(),championship:$('championship').value.trim(),season:$('season').value.trim(),
     info:{date:$('infoDate').value,place:$('infoPlace').value.trim(),number:$('infoNumber').value.trim(),ref1:$('infoRef1').value.trim(),ref2:$('infoRef2').value.trim(),scorer:$('infoScorer').value.trim(),timer:$('infoTimer').value.trim()},
-    notes:'',teams,events:[],scoreAdj:{A:0,B:0},config:{duration1:d1*60,duration2:d2*60,breakDuration:br*60,clockMode:$('clockMode').value,extra:{on:$('extraOn').checked,dur:Math.max(1,Math.min(30,Number($('durationX').value)||5))*60,brk:Math.max(0,Math.min(10,Number($('breakX').value)||0))*60,so:$('shootOn').checked}},finished:false};
+    notes:'',teams,events:[],scoreAdj:{A:0,B:0},config:{periods:r.periods,to:r.to,tete:r.tete,duration1:d1*60,duration2:(r.periods===3?d1:d2)*60,breakDuration:br*60,clockMode:$('clockMode').value,extra:{on:r.periods!==3&&$('extraOn').checked,dur:Math.max(1,Math.min(30,Number($('durationX').value)||5))*60,brk:Math.max(0,Math.min(10,Number($('breakX').value)||0))*60,so:$('shootOn').checked}},finished:false};
   rememberPlayers([...teams.A.players,...teams.B.players]);
   mode='live';reviewId=null;clock.period=1;clock.phase='play';clock.baseMs=0;clock.running=false;
   updateMatchUI();saveLive();switchTab('match');
@@ -1123,13 +1166,13 @@ function setDraftNote(on){const n=$('draftNote');if(n)n.textContent=on?'💾 Boz
 function restoreDraft(){
   const d=store.get(DRAFT_KEY);if(!d||!d.fields)return false;
   draftFields().forEach(e=>{if(e.id in d.fields){if(e.type==='checkbox')e.checked=!!d.fields[e.id];else e.value=d.fields[e.id];}});
-  lastDraftJSON=JSON.stringify(draftSnapshot());setDraftNote(true);setTimeout(()=>{if(typeof autoLogo==='function'){autoLogo('A');autoLogo('B');}},0);return true;
+  rulesUI();lastDraftJSON=JSON.stringify(draftSnapshot());setDraftNote(true);setTimeout(()=>{if(typeof autoLogo==='function'){autoLogo('A');autoLogo('B');}},0);return true;
 }
 function resetSetupForm(){
   setupLogo={A:null,B:null};
   ['A','B'].forEach(clearTeamFields);
   ['nameA','nameB','championship','infoPlace','infoNumber','infoRef1','infoRef2','infoScorer','infoTimer'].forEach(id=>{const e=$(id);if(e)e.value='';});
-  $('infoDate').value=todayISO();
+  $('infoDate').value=todayISO();applyRules(RULES.std);rulesFrom='';
   if(typeof renderLogoRows==='function')renderLogoRows();
 }
 setInterval(saveDraft,1500);
@@ -1264,7 +1307,7 @@ const refBtn=m=>m.pdf?`<button class="secondary mini" data-refpdf="${m.id}" aria
 function download(name,content,type){const blob=new Blob([content],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);}
 function backupObj(season){
   const live=(mode==='live'&&match)?{v:2,match,clock:{period:clock.period,phase:clock.phase,elapsedMs:elapsedMs()}}:store.get('handball_live');
-  return {app:'handball-scorecard',version:2,exported:new Date().toISOString(),...(season?{stagione:season}:{}),live:live||null,archive:archives(),penalties:penalties(),aliases:aliases(),refAliases:refAliases(),calendars:calendars()};
+  return {app:'handball-scorecard',version:2,exported:new Date().toISOString(),...(season?{stagione:season}:{}),live:live||null,archive:archives(),penalties:penalties(),aliases:aliases(),refAliases:refAliases(),calendars:calendars(),rules:allRules()};
 }
 function doBackupExport(auto,fname,season){
   const obj=backupObj(season);
@@ -1306,6 +1349,7 @@ $('backupImport').onchange=async e=>{
     if(d.refAliases&&typeof d.refAliases==='object'&&!Array.isArray(d.refAliases))store.set(REF_ALIAS_KEY,{...d.refAliases,...refAliases()});
     if(d.aliases&&typeof d.aliases==='object'&&!Array.isArray(d.aliases))store.set(ALIAS_KEY,{...d.aliases,...aliases()});
     if(Array.isArray(d.calendars)){const L=calendars(),have=new Set(L.map(calKey));d.calendars.forEach(c=>{if(!c||!Array.isArray(c.games))return;if(!have.has(calKey(c))){L.push(c);have.add(calKey(c));}else if(c.pdf)L.find(x=>calKey(x)===calKey(c)).pdf=true;});store.set(CAL_KEY,L);}
+    if(d.rules)store.set(RULES_KEY,{...d.rules,...allRules()});
     cleanArchiveNames();
     let msg=`Backup importato: ${add.length} partite aggiunte, ${d.archive.length-add.length} già presenti.`;
     if(d.live&&d.live.match&&!store.get('handball_live')&&mode!=='live'){store.set('handball_live',d.live);msg+=' Ripristinata anche la partita in corso.';}
@@ -1326,7 +1370,7 @@ function pdfFileName(m){
 function makeCSV(m){
   let a=0,b=0;
   const rows=[['Tempo gara','Tempo','Squadra','Persona','Categoria','Evento','Punteggio']];
-  chrono(m).forEach(e=>{if(e.type==='Gol'){e.team==='A'?a++:b++;}rows.push([e.time,perLabel(e.period),e.teamName,e.player,e.personType||'Giocatore',isExclusion(e)?"Esclusione 2'":e.type==='Gol'&&e.sevenM?'Gol 7m':e.type==='7 metri'?'7m non segnato':e.type,e.type==='Gol'?`${a}-${b}`:'']);});
+  chrono(m).forEach(e=>{if(e.type==='Gol'){e.team==='A'?a++:b++;}rows.push([e.time,perLabel(e.period,m),e.teamName,e.player,e.personType||'Giocatore',isExclusion(e)?"Esclusione 2'":e.type==='Gol'&&e.sevenM?'Gol 7m':e.type==='7 metri'?'7m non segnato':e.type,e.type==='Gol'?`${a}-${b}`:'']);});
   rows.push([],['Squadra','N°','Giocatore','Gol','Esclusioni 2 minuti','Gialli','Rossi','Blu']);
   ['A','B'].forEach(t=>m.teams[t].players.forEach(p=>{const s=playerStats(m,t,p);rows.push([m.teams[t].name,p.number,p.name,s.goals,s.excl,s.yellow,s.red,s.blue]);}));
   rows.push([],['Risultato finale',`${finalOf(m,'A')}-${finalOf(m,'B')}`]);
@@ -1384,19 +1428,20 @@ function buildPDF(m){
   const dot=e=>e?mmss(e.abs).replace(':','.'):'';
   const to=(t,i)=>dot(sortAbs(evs(t,e=>e.type==='Timeout'))[i]);
   const pair=(a,b,c)=>`<div class="pair ${c||''}"><span>${cell(a)}</span><span>${cell(b)}</span></div>`,lab=x=>`<div class="lab">${x}</div>`;
-  const summary=`<aside class="summary"><div class="pair head"><span>A</span><span>B</span></div>${lab('Risultato')}${pair(finalOf(m,'A'),finalOf(m,'B'))}${lab('1° Tempo')}${pair(h1('A'),h1('B'))}${lab('2° Tempo')}${pair(reg('A'),reg('B'))}${lab('1° Extra')}${ext(3)}${lab('2° Extra')}${ext(4)}${shootSum(m)}${lab('7m.')}${pair(s7t('A')?s7g('A'):'',s7t('B')?s7g('B'):'')}<div class="gap"></div>${lab('7m. tiri/reti')}${pair(s7t('A')?s7t('A')+'/'+s7g('A'):'',s7t('B')?s7t('B')+'/'+s7g('B'):'')}<div class="gap"></div>${[0,1,2].map(i=>lab((i+1)+'° Time-out')+pair(to('A',i),to('B',i),'small')).join('')}</aside>`;
+  const summary=`<aside class="summary"><div class="pair head"><span>A</span><span>B</span></div>${lab('Risultato')}${pair(finalOf(m,'A'),finalOf(m,'B'))}${nper(m)===3?[1,2,3].map(p=>lab(p+'° Tempo')+pair(periodGoals(m,'A',p),periodGoals(m,'B',p))).join(''):lab('1° Tempo')+pair(h1('A'),h1('B'))+lab('2° Tempo')+pair(reg('A'),reg('B'))+lab('1° Extra')+ext(3)+lab('2° Extra')+ext(4)}${shootSum(m)}${lab('7m.')}${pair(s7t('A')?s7g('A'):'',s7t('B')?s7g('B'):'')}<div class="gap"></div>${lab('7m. tiri/reti')}${pair(s7t('A')?s7t('A')+'/'+s7g('A'):'',s7t('B')?s7t('B')+'/'+s7g('B'):'')}<div class="gap"></div>${[0,1,2].map(i=>lab((i+1)+'° Time-out')+pair(to('A',i),to('B',i),'small')).join('')}</aside>`;
   /* progressione punteggio */
   let a=0,b=0,items=[],htDone=false,reg3=false,ext4=false;
-  const goals=chrono(m).filter(e=>['Gol','7 metri','Cartellino giallo','Cartellino rosso','Cartellino blu','Timeout'].includes(e.type)||isExclusion(e)),anyFirst=goals.some(e=>Number(e.period)===1);
+  const goals=chrono(m).filter(e=>['Gol','7 metri','Cartellino giallo','Cartellino rosso','Cartellino blu','Timeout'].includes(e.type)||isExclusion(e)||isTT(e)),anyFirst=goals.some(e=>Number(e.period)===1);
   goals.forEach(e=>{
     if(!htDone&&anyFirst&&Number(e.period)===2){items.push(`<div class="pi ht">Fine 1° tempo ${a}–${b}</div>`);htDone=true;}
+    if(nper(m)===3){if(!reg3&&Number(e.period)===3){items.push(`<div class="pi ht">Fine 2° tempo ${a}–${b}</div>`);reg3=ext4=true;}}
     if(!reg3&&Number(e.period)>=3){items.push(`<div class="pi ht">Fine tempi regolamentari ${a}–${b}</div>`);reg3=true;}
     if(!ext4&&Number(e.period)>=4){items.push(`<div class="pi ht">Fine 1° T supplementare ${a}–${b}</div>`);ext4=true;}
-    const miss=e.type==='7 metri',isGoal=e.type==='Gol',isTO=e.type==='Timeout';
+    const miss=e.type==='7 metri',isGoal=e.type==='Gol',isTO=e.type==='Timeout'||e.type===TO_TT;
     if(isGoal)e.team==='A'?a++:b++;                      // solo i gol cambiano il punteggio (7m non segnato, sanzioni e timeout lo lasciano invariato)
     const pl=m.teams[e.team].players.find(p=>e.pid?p.id===e.pid:p.name===e.player);
     const who=isTO?'':pl?' · '+cell(pl.number):(e.personType==='Ufficiale'?(()=>{const of=(m.teams[e.team].officials||[]).find(o=>e.pid?o.id===e.pid:o.name===e.player);return ' · Uff. '+(of&&of.role?String(of.role).slice(-1):'?')+(e.player?' ('+cell(e.player)+')':'');})():'');
-    const lbl=miss?'7m non segnato':isGoal?(e.sevenM?'7m segnato':''):isTO?'Timeout':isExclusion(e)?"Esclusione 2'":e.type==='Cartellino giallo'?'Giallo':e.type==='Cartellino blu'?'Blu':e.type==='Cartellino rosso'?(e.automatic?'Rosso (3ª esclusione)':'Rosso'):'';
+    const lbl=isTT(e)?e.type:miss?'7m non segnato':isGoal?(e.sevenM?'7m segnato':''):isTO?'Timeout':isExclusion(e)?"Esclusione 2'":e.type==='Cartellino giallo'?'Giallo':e.type==='Cartellino blu'?'Blu':e.type==='Cartellino rosso'?(e.automatic?'Rosso (3ª esclusione)':'Rosso'):'';
     const cls=miss?' miss':isGoal?'':isTO?' to':' disc';
     items.push(`<div class="pi${cls}"><span>${fmt(e)}</span><b>${a}–${b}</b><span>${e.team}${who}${lbl?`<em class="n7"> · ${lbl}</em>`:''}</span></div>`);
   });
@@ -1440,7 +1485,7 @@ else updateMatchUI();
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist();}catch{}
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
 $('reopenBtn').onclick=()=>{if(mode!=='review')return;const id=reviewId;match=null;mode='idle';reviewId=null;if(loadLiveFromStorage()){}reopenArchive(id);};
-const APP_VERSION='v64';
+const APP_VERSION='v65';
 $('appVer').textContent=APP_VERSION;
 
 /* blocca / sblocca il tabellone in alto (scelta ricordata) */
@@ -1548,7 +1593,7 @@ function consistencyIssues(m){
     const tm=m.teams[t],pl=(tm.players||[]).filter(p=>p.name||p.number);
     if(!pl.length)out.push(`${tm.name}: nessun giocatore in distinta.`);
     const seen={};pl.forEach(p=>{const n=String(p.number||'').trim();if(n){if(seen[n])out.push(`${tm.name}: maglia n° ${n} assegnata a più giocatori (${seen[n]} e ${p.name}).`);seen[n]=p.name;}else out.push(`${tm.name}: ${p.name} senza numero di maglia.`);});
-    [1,2].forEach(per=>{const n=m.events.filter(e=>e.team===t&&e.type==='Timeout'&&Number(e.period)===per).length;if(n>2)out.push(`${tm.name}: ${n} timeout nel ${per}° tempo (massimo 2).`);});
+    [1,2,3].slice(0,nper(m)).forEach(per=>{const n=m.events.filter(e=>e.team===t&&e.type==='Timeout'&&Number(e.period)===per).length;if(n>toPer(m))out.push(`${tm.name}: ${n} timeout nel ${per}° tempo (massimo ${toPer(m)}).`);});
     const ids=new Set((tm.players||[]).map(p=>p.id));
     const ghost=m.events.filter(e=>e.team===t&&e.personType==='Giocatore'&&e.pid&&!ids.has(e.pid));
     if(ghost.length)out.push(`${tm.name}: ${ghost.length} eventi di giocatori non più in distinta.`);
@@ -1557,7 +1602,7 @@ function consistencyIssues(m){
     const dq=m.events.filter(e=>e.team===t&&e.personType==='Giocatore'&&e.pid&&(e.type==='Cartellino rosso'||e.type==='Cartellino blu')&&!e.automatic);const dqs={};dq.forEach(e=>{dqs[e.pid]=(dqs[e.pid]||0)+1;});
     Object.keys(dqs).forEach(k=>{if(dqs[k]>1){const p=(tm.players||[]).find(q=>q.id===k);out.push(`${tm.name}: ${p?p.name:'un giocatore'} ha più di un cartellino di squalifica.`);}});
   });
-  if(m.events.some(e=>Number(e.period)>=3&&e.type==='Timeout'))out.push('Timeout registrati nei tempi supplementari (non previsti).');
+  if(nper(m)===2&&m.events.some(e=>Number(e.period)>=3&&e.type==='Timeout'))out.push('Timeout registrati nei tempi supplementari (non previsti).');
   try{match=m;const bad=m.events.filter(e=>anomalyOf(e));bad.slice(0,6).forEach(e=>out.push(`${e.teamName}, ${perLabel(e.period)} ${e.time}: ${e.type} di ${e.player} – ${anomalyOf(e)}.`));if(bad.length>6)out.push(`…e altre ${bad.length-6} anomalie sugli eventi.`);}finally{match=keep;}
   if(m.scoreAdj&&(m.scoreAdj.A||m.scoreAdj.B))out.push(`Punteggio corretto a mano (A ${m.scoreAdj.A>0?'+':''}${m.scoreAdj.A||0}, B ${m.scoreAdj.B>0?'+':''}${m.scoreAdj.B||0}) rispetto ai gol registrati.`);
   const x=m.config&&m.config.extra;
@@ -1702,6 +1747,40 @@ const CAL_KEY='handball_calendars';
 function calendars(){const a=store.get(CAL_KEY,[]);return Array.isArray(a)?a:[];}
 function calKey(c){return gcKey({championship:c.championship,season:c.season});}
 function calPdfKey(c){return 'cal:'+calKey(c);}
+const RULES_KEY='handball_rules';
+const RULES={std:{periods:2,d1:30,d2:30,brk:10,to:'2',pts:'gara',tete:false},giov:{periods:3,d1:15,d2:15,brk:5,to:'1',pts:'tempo',tete:true}};
+const toPer=m=>m&&m.config&&m.config.to==='1'?1:2;
+const allRules=()=>store.get(RULES_KEY,{})||{};
+/* regole salvate per il campionato; per l'Under 14 valgono quelle del vademecum finché non le cambi */
+const champRules=c=>{const k=String(c||'').toLocaleLowerCase('it');return allRules()[k]||(/under\s*14/.test(k)?RULES.giov:null);};
+const setupChamp=()=>cnorm({championship:$('championship').value,season:$('season').value}).c.toLocaleLowerCase('it');
+function rulesUI(){
+  const three=$('rulePeriods').value==='3';
+  $('duration2').parentElement.classList.toggle('hidden',three);$('extraCfg').classList.toggle('hidden',three);
+  document.querySelector('label[for="duration1"]').textContent=three?'Durata di ogni tempo (minuti)':'Durata 1° tempo (minuti)';
+}
+function readRules(){return {periods:Number($('rulePeriods').value)||2,d1:Number($('duration1').value)||30,d2:Number($('duration2').value)||30,brk:Number($('breakDuration').value)||0,to:$('ruleTo').value,pts:$('rulePts').value,tete:$('ruleTete').checked};}
+function applyRules(r){
+  $('rulePeriods').value=r.periods;$('duration1').value=r.d1;$('duration2').value=r.d2;$('breakDuration').value=r.brk;$('ruleTo').value=r.to;$('rulePts').value=r.pts;$('ruleTete').checked=!!r.tete;
+  $('ruleModel').value=r.periods===3?'giov':'std';rulesUI();
+}
+function saveRules(){const c=setupChamp();if(!c)return false;return store.set(RULES_KEY,{...allRules(),[c]:readRules()});}
+let rulesFrom='';   /* campionato da cui arrivano le regole mostrate */
+function loadRules(){
+  const c=setupChamp(),r=c&&champRules(c);
+  if(r){applyRules(r);rulesFrom=c;}else if(rulesFrom){applyRules(RULES.std);rulesFrom='';}
+}
+$('championship').addEventListener('change',loadRules);$('season').addEventListener('change',loadRules);
+$('ruleModel').onchange=e=>applyRules(RULES[e.target.value]);
+$('rulePeriods').onchange=rulesUI;
+$('ruleSave').onclick=()=>{const ok=saveRules();if(ok)rulesFrom=setupChamp();toast(ok?'Regole salvate per questo campionato.':'Scrivi prima il nome del campionato.',!ok);};
+const periodGoals=(m,t,p)=>m.parts?m.parts[p-1][t]:m.events.filter(e=>e.team===t&&e.type==='Gol'&&Number(e.period||1)===p).length;
+/* 1 punto per ogni tempo vinto (0,5 pari) più 2 per il totale reti (1 pari); null se mancano i parziali */
+function partPoints(m,t){
+  if(m.parts?m.parts.length!==3:(m.statsOnly||nper(m)!==3))return null;
+  const o=t==='A'?'B':'A',cmp=(a,b,v)=>a>b?v:a===b?v/2:0;
+  return [1,2,3].reduce((s,p)=>s+cmp(periodGoals(m,t,p),periodGoals(m,o,p),1),0)+cmp(finalOf(m,t),finalOf(m,o),2);
+}
 const penalties=()=>{const a=store.get(PEN_KEY,[]);return Array.isArray(a)?a:[];};
 const ptsWin=()=>{try{return localStorage.getItem('handball_ptswin')==='3'?3:2;}catch{return 2;}};
 function rankPos(rows,key){let pos=0,prev=null;return rows.map((r,i)=>{if(prev===null||key(r)!==prev){pos=i+1;prev=key(r);}return pos;});}
@@ -1714,12 +1793,14 @@ function teamRankBlocks(sub){
   return cs.map((c,i)=>`<h4>${esc(c||'Senza campionato')}</h4><div class="table-wrap" data-key="teams${i}">${teamRankHTML(sub.filter(m=>cnorm(m).c===c),c)}</div>`).join('');
 }
 function teamRankHTML(sub,champ){
-  const pens=penalties().filter(e=>(!champ||!e.champ||e.champ===champ)&&penVisible(e)),W=ptsWin();
-  const rows=archTeamStats(sub).map(r=>{const pen=pens.filter(e=>e.tk===r.name.toLocaleLowerCase('it')).reduce((a,e)=>a+e.pts,0);return {...r,pen,pt:r.v*W+r.n-pen};});
+  const pens=penalties().filter(e=>(!champ||!e.champ||e.champ===champ)&&penVisible(e)),W=ptsWin(),per=(champRules(champ)||{}).pts==='tempo',missing=new Set();
+  const rows=archTeamStats(sub).map(r=>{const pen=pens.filter(e=>e.tk===r.name.toLocaleLowerCase('it')).reduce((a,e)=>a+e.pts,0);let pt=r.v*W+r.n;
+    if(per){pt=0;sub.forEach(m=>['A','B'].forEach(t=>{if(tcanon(m.teams[t].name).toLocaleLowerCase('it')!==r.name.toLocaleLowerCase('it'))return;const v=partPoints(m,t);if(v==null)missing.add(m.id);else pt+=v;}));}
+    return {...r,pen,pt:pt-pen};});
   rows.sort((a,b)=>b.pt-a.pt||(b.gf-b.gs)-(a.gf-a.gs)||b.gf-a.gf||a.name.localeCompare(b.name,'it'));
   const pos=rankPos(rows,r=>r.pt+'|'+(r.gf-r.gs)+'|'+r.gf);
   return `<table class="event-table"><thead><tr><th>#</th><th>Squadra</th><th>Pt</th><th>G</th><th>V</th><th>N</th><th>P</th><th>GF</th><th>GS</th><th>Diff.</th><th>Pen.</th></tr></thead><tbody>`+
-    rows.map((r,i)=>`<tr><td>${pos[i]}</td><td>${esc(r.name)}</td><td><b>${r.pt}</b></td><td>${r.p}</td><td>${r.v}</td><td>${r.n}</td><td>${r.s}</td><td>${r.gf}</td><td>${r.gs}</td><td>${r.gf-r.gs>0?'+':''}${r.gf-r.gs}</td><td>${r.pen?'−'+r.pen:''}</td></tr>`).join('')+`</tbody></table><p class="small">Punti: vittoria ${W}, pareggio 1, sconfitta 0, meno le penalità.</p>`;
+    rows.map((r,i)=>`<tr><td>${pos[i]}</td><td>${esc(r.name)}</td><td><b>${r.pt.toLocaleString('it-IT')}</b></td><td>${r.p}</td><td>${r.v}</td><td>${r.n}</td><td>${r.s}</td><td>${r.gf}</td><td>${r.gs}</td><td>${r.gf-r.gs>0?'+':''}${r.gf-r.gs}</td><td>${r.pen?'−'+r.pen:''}</td></tr>`).join('')+`</tbody></table><p class="small">${per?'Punti: 1 per ogni tempo vinto (0,5 se pari) più 2 per il totale reti (1 se pari), meno le penalità.':`Punti: vittoria ${W}, pareggio 1, sconfitta 0, meno le penalità.`}${missing.size?` <b>${missing.size} gar${missing.size===1?'a senza':'e senza'} i parziali dei 3 tempi: reimporta il referto.</b>`:''}</p>`;
 }
 function scorersHTML(sub){
   const rows=playerRows(sub).filter(r=>r.g>0).sort((a,b)=>b.g-a.g||a.p-b.p||a.name.localeCompare(b.name,'it'));
@@ -2933,7 +3014,7 @@ function parseFighItems(raw){
   const hA=sh0.find(i=>i.s==='A'),hB=sh0.find(i=>i.s==='B');
   const mid=hA&&hB?((hA.x+hA.w/2)+(hB.x+hB.w/2))/2:529;
   const sm=it.filter(i=>i.x>=sumX-10&&i.s!=='A'&&i.s!=='B');
-  const LAB=['Risultato','1° Tempo','2° Tempo','1° Extra','2° Extra','7m.','7m. tiri/reti','1° Time-out','2° Time-out','3° Time-out','Arbitro 1','Arbitro 2','Commissario 1','Commissario 2'];
+  const LAB=['Risultato','1° Tempo','2° Tempo','3° Tempo','1° Extra','2° Extra','7m.','7m. tiri/reti','1° Time-out','2° Time-out','3° Time-out','Arbitro 1','Arbitro 2','Commissario 1','Commissario 2'];
   const labs=sm.filter(i=>LAB.includes(i.s)).sort((a,b)=>b.y-a.y);
   labs.forEach((l,i)=>{
     const lo=labs[i+1]?labs[i+1].y:-1e9;
@@ -2941,7 +3022,7 @@ function parseFighItems(raw){
   });
   const pair=k=>{const v=R.sum[k]||[];const out={A:null,B:null};v.forEach(i=>{const side=(i.x+i.w/2)<mid?'A':'B';out[side]=i.s;});return out;};
   const pn=k=>{const p=pair(k);return {A:p.A==null?null:num(p.A),B:p.B==null?null:num(p.B)};};
-  R.final=pn('Risultato');R.half1=pn('1° Tempo');R.reg=pn('2° Tempo');R.extra1=pn('1° Extra');R.extra2=pn('2° Extra');R.pen=pn('7m.');
+  R.final=pn('Risultato');R.half1=pn('1° Tempo');R.reg=pn('2° Tempo');{const x=pn('3° Tempo');R.parts=x&&x.A!=null&&x.B!=null&&R.half1&&R.half1.A!=null&&R.reg&&R.reg.A!=null?[R.half1,R.reg,x]:null;}R.extra1=pn('1° Extra');R.extra2=pn('2° Extra');R.pen=pn('7m.');
   const sh=pair('7m. tiri/reti');R.shots={};['A','B'].forEach(t=>{const mm=/^(\d+)\/(\d+)$/.exec(sh[t]||'');R.shots[t]=mm?{n:+mm[1],g:+mm[2]}:null;});
   R.timeouts={A:[],B:[]};['1° Time-out','2° Time-out','3° Time-out'].forEach(k=>{(R.sum[k]||[]).forEach(i=>{const parts=i.s.split(/\s+/).filter(Boolean);
     if(parts.length>=2){R.timeouts.A.push(parts[0]);R.timeouts.B.push(parts[1]);}else if(parts.length===1){R.timeouts[(i.x+i.w/2)<mid?'A':'B'].push(parts[0]);}});});
@@ -2983,7 +3064,8 @@ function fighToMatch(R,k){
   return {v:2,id:Date.now()+k,date:d.toISOString(),statsOnly:true,finished:true,source:'FIGH',championship:R.championship||'',season:R.season||'',
     info:{date:R.iso||'',place:R.place||'',number:R.number||'',ref1:R.ref1||'',ref2:R.ref2||'',scorer:'',timer:''},
     teams:{A:T('A'),B:T('B')},events:[],scoreAdj:{A:0,B:0},final:{A:R.final.A,B:R.final.B},half1:R.half1,
-    config:{duration1:1800,duration2:1800,breakDuration:600,clockMode:'up',extra:{on:false,dur:300,brk:60}}};
+    ...(R.parts?{parts:R.parts}:{}),
+    config:{...(R.parts?{periods:3}:{}),duration1:1800,duration2:1800,breakDuration:600,clockMode:'up',extra:{on:false,dur:300,brk:60}}};
 }
 /* nome squadra senza punteggiatura e sigle (A.S.D. ecc.), per confrontare grafie diverse */
 const teamNorm=n=>String(n||'').toLocaleLowerCase('it').replace(/\./g,'').replace(/[^\p{L}\p{N}]+/gu,' ').split(' ').filter(w=>w&&!/^(asd|ssd|apd|ssdarl)$/.test(w)).join(' ');
@@ -3055,10 +3137,10 @@ function calParseLines(lines){
   lines.forEach(t=>{
     let m;
     if((m=/^Giornata\s+(\d+)/i.exec(t))){round=m[1];last=null;return;}
-    if((m=/^(\d{2,6})\s+(\d{1,2})\/(\d{1,2})\/(\d{4})\s+(?:\d{1,2}[.:]\d{2}\s+)?(.+)$/.exec(t))){
-      const p=m[5].split('\t').map(x=>x.trim()).filter(Boolean);
+    if((m=/^(\d{2,6})\s+(\d{1,2})\/(\d{1,2})\/(\d{4})\s+(?:(\d{1,2})[.:](\d{2})\s+)?(.+)$/.exec(t))){
+      const p=m[7].split('\t').map(x=>x.trim()).filter(Boolean);
       if(p.length<2){last=null;return;}
-      last={number:m[1],date:`${m[4]}-${m[3].padStart(2,'0')}-${m[2].padStart(2,'0')}`,a:p[0],b:p.slice(1).join(' '),place:'',round};G.push(last);return;}
+      last={number:m[1],date:`${m[4]}-${m[3].padStart(2,'0')}-${m[2].padStart(2,'0')}`,a:p[0],b:p.slice(1).join(' '),place:'',round,time:m[5]?m[5].padStart(2,'0')+':'+m[6]:''};G.push(last);return;}
     if(last&&!/^N°/.test(t)){last.place=t.replace(/\t/g,' ').trim();last=null;}
   });
   return G;
@@ -3076,6 +3158,7 @@ async function readCalPdf(file){
   }
   return calParseLines(lines);
 }
+const calOrder=(a,b)=>a.date.localeCompare(b.date)||String(a.time||'').localeCompare(String(b.time||''));
 const seasonFromDate=iso=>{const y=+iso.slice(0,4),mo=+iso.slice(5,7);return mo>=7?`${y}/${y+1}`:`${y-1}/${y}`;};
 /* usa il nome già presente in archivio, se è la stessa squadra */
 function knownTeam(name){
@@ -3113,7 +3196,7 @@ $('calFile').onchange=async e=>{
   toast('Lettura del calendario…',false,1200);
   let G=[];try{G=await readCalPdf(f);}catch(err){toast('Lettura non riuscita: '+(err&&err.message||err),true,7000);return;}
   if(!G.length){toast('Nessuna gara riconosciuta: il file non sembra un calendario FIGH.',true,7000);return;}
-  G.sort((a,b)=>a.date.localeCompare(b.date)||a.number.localeCompare(b.number,'it',{numeric:true}));
+  G.sort((a,b)=>calOrder(a,b)||a.number.localeCompare(b.number,'it',{numeric:true}));
   CALNEW={games:G,file:f};
   $('calFileName').textContent=`${f.name} · ${G.length} gare`;
   $('calChampSel').innerHTML='<option value="">— Seleziona —</option>'+champNames().map(c=>`<option>${esc(c)}</option>`).join('')+'<option value="+">Scrivi un nuovo nome…</option>';
@@ -3134,7 +3217,7 @@ $('calSave').onclick=async()=>{
 document.querySelectorAll('[data-calimport]').forEach(b=>b.onclick=()=>$('calFile').click());
 
 /* ---- scelta della gara in preparazione ---- */
-let PICK={k:'',team:'',view:false};
+let PICK={k:'',team:'',view:false,place:''};
 const openCals=()=>calendars().filter(c=>PICK.view||!c.closed).sort((a,b)=>a.championship.localeCompare(b.championship,'it'));
 function openPick(k,view){
   if(view!==undefined){if(view!==PICK.view)PICK.team='';PICK.view=view;}
@@ -3148,7 +3231,10 @@ function openPick(k,view){
 }
 const pickCal=()=>openCals().find(c=>calKey(c)===PICK.k);
 function pickTeams(){
-  const c=pickCal(),T=c?[...new Set(c.games.flatMap(g=>[g.a,g.b]))].sort((a,b)=>a.localeCompare(b,'it')):[];
+  const c=pickCal(),P=c?[...new Set(c.games.map(g=>g.place).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'it')):[];
+  if(!P.includes(PICK.place))PICK.place='';
+  $('pickPlace').innerHTML='<option value="">Tutti gli impianti</option>'+P.map(p=>`<option value="${esc(p)}"${p===PICK.place?' selected':''}>${esc(p)}</option>`).join('');
+  const T=c?[...new Set(c.games.flatMap(g=>[g.a,g.b]))].sort((a,b)=>a.localeCompare(b,'it')):[];
   if(!T.includes(PICK.team))PICK.team='';
   $('pickTeam').innerHTML='<option value="">Tutte le squadre</option>'+T.map(t=>`<option value="${esc(t)}"${t===PICK.team?' selected':''}>${esc(knownTeam(t))}</option>`).join('');
 }
@@ -3157,7 +3243,7 @@ function renderPick(){
   $('pickPdf').classList.toggle('hidden',!(c&&c.pdf));$('pickNoPdf').classList.toggle('hidden',!c||!!c.pdf);
   if(!c){box.innerHTML='<p class="small">Nessun calendario salvato: premi «Importa calendario».</p>';return;}
   const arch=archives(),played=g=>arch.find(x=>sameGame(calMatch(c,g),x));
-  const G=c.games.filter(g=>!PICK.team||g.a===PICK.team||g.b===PICK.team).map(g=>({g,done:played(g)}));
+  const G=c.games.filter(g=>(!PICK.team||g.a===PICK.team||g.b===PICK.team)&&(!PICK.place||g.place===PICK.place)).sort(calOrder).map(g=>({g,done:played(g)}));
   const next=G.find(x=>!x.done&&x.g.date>=todayISO());
   box.innerHTML=G.map(x=>{
     const tag=PICK.view?'div':'button',m=x.done;if(m)migrate(m);
@@ -3182,9 +3268,10 @@ $('pickBtn').onclick=()=>openPick(undefined,false);
 $('pickPdf').onclick=()=>{const c=pickCal();if(c)openRefPdf(calPdfKey(c));};
 $('pickClose').onclick=()=>$('pickModal').classList.add('hidden');
 $('pickChamp').onchange=e=>{PICK.k=e.target.value;pickTeams();renderPick();};
+$('pickPlace').onchange=e=>{PICK.place=e.target.value;renderPick();};
 $('pickTeam').onchange=e=>{PICK.team=e.target.value;renderPick();};
 $('pickList').onclick=e=>{const r=e.target.closest('[data-refpdf]');if(r){openRefPdf(r.dataset.refpdf);return;}if(PICK.view)return;const b=e.target.closest('[data-pick]');if(b)applyPick(b.dataset.pick);};
-$('pickDel').onclick=()=>{const c=pickCal();if(!c||!confirm(`Eliminare il calendario «${c.championship}»? Le partite in archivio non vengono toccate.`))return;store.set(CAL_KEY,calendars().filter(x=>calKey(x)!==PICK.k));pdfDel(calPdfKey(c));PICK={k:'',team:'',view:false};openPick();renderArchive();};
+$('pickDel').onclick=()=>{const c=pickCal();if(!c||!confirm(`Eliminare il calendario «${c.championship}»? Le partite in archivio non vengono toccate.`))return;store.set(CAL_KEY,calendars().filter(x=>calKey(x)!==PICK.k));pdfDel(calPdfKey(c));PICK={k:'',team:'',view:false,place:''};openPick();renderArchive();};
 
 cleanArchiveNames();
 </script>
