@@ -1,0 +1,27 @@
+name: Dati FIGH
+on:
+  workflow_dispatch:        # per ora solo a mano
+permissions:
+  contents: write
+jobs:
+  figh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Controllo dello script
+        run: python3 figh.py --selftest
+      - name: Lettura del sito FIGH
+        run: python3 figh.py
+      - name: Salva le pagine lette
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pagine
+          path: pagine/
+          if-no-files-found: ignore
+      - name: Salva figh.json
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          [ -f figh.json ] && git add figh.json
+          git diff --cached --quiet || (git commit -m "Aggiorna dati FIGH" && git push)
