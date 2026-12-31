@@ -69,7 +69,7 @@ details.panel-d summary{cursor:pointer;font-weight:750;color:var(--muted)}
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#0f2a1c;border:1px solid var(--lime);color:#eaffc9;padding:12px 18px;border-radius:12px;font-weight:700;z-index:200;max-width:92vw;box-shadow:0 8px 30px rgba(0,0,0,.5)}
 #toast.warn{background:#3b2b14;border-color:var(--orange);color:#ffe2bd}
 /* import modal */
-#importModal,#fixModal,#timeModal,#rosterModal,#shootModal,#undoModal,#offModal,#seasonModal{position:fixed;inset:0;background:rgba(3,8,16,.82);z-index:100;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:clamp(8px,2vw,28px)}
+#importModal,#fixModal,#timeModal,#rosterModal,#shootModal,#undoModal,#offModal,#seasonModal,#sumModal{position:fixed;inset:0;background:rgba(3,8,16,.82);z-index:100;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:clamp(8px,2vw,28px)}
 .modal{background:#101e33;border:1px solid var(--line);border-radius:18px;width:min(1180px,100%);padding:clamp(14px,2vw,24px)}
 .modal-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}.modal-head h2{margin:0}
 .drop{border:2px dashed var(--line);border-radius:14px;padding:26px 14px;text-align:center;color:var(--muted)}
@@ -218,7 +218,7 @@ input[type=date]::-webkit-calendar-picker-indicator{margin-left:auto}
 .team-score .name{display:flex;align-items:center;justify-content:center;gap:8px}
 .team-score .name img.logo{height:34px;width:34px;object-fit:contain;background:#fff;border-radius:7px;padding:2px;flex:none}
 
-#offModal,#seasonModal{z-index:120;align-items:center}
+#offModal,#seasonModal,#sumModal{z-index:120;align-items:center}
 .badge-off{font-size:.7rem;font-weight:600;padding:2px 8px;border-radius:999px;background:#2a4a73;color:#cfe1ff;vertical-align:middle;margin-left:6px}
 .rank-head{display:flex;justify-content:space-between;align-items:center;margin-top:14px}.rank-head h3{margin:0}
 
@@ -262,6 +262,12 @@ input[type=date]::-webkit-calendar-picker-indicator{margin-left:auto}
 .agroup summary .calbtn{width:auto;margin:0 0 0 12px;vertical-align:middle}
 div.pickrow.done{opacity:1}.pickrow .pright{display:flex;flex-direction:column;gap:4px;align-items:flex-end}.pickrow .pres{font-size:16px;color:var(--lime)}.pickrow .pright button{width:auto;margin:0;white-space:nowrap}
 #tetaModal{position:fixed;inset:0;background:rgba(3,8,16,.82);z-index:135;display:flex;align-items:center;justify-content:center;padding:12px}#tetaModal.hidden{display:none}
+
+#halfScore{margin-bottom:.15em}
+#sumModal{align-items:center;z-index:120}
+.sumtable{width:100%;border-collapse:collapse;text-align:center;font-variant-numeric:tabular-nums}
+.sumtable th,.sumtable td{padding:10px 6px;border-bottom:1px solid var(--line);text-align:center}
+.sumtable tbody th{text-align:left}.sumtot td{font-weight:800;font-size:1.25rem}.sumpts td{font-weight:900;font-size:1.6rem;color:var(--lime)}
 </style>
 </head>
 <body>
@@ -313,7 +319,7 @@ div.pickrow.done{opacity:1}.pickrow .pright{display:flex;flex-direction:column;g
 <div class="live-top" id="liveTop"><div class="panel">
 <div class="scoreboard">
 <div class="team-score"><div class="name" id="liveNameA">Squadra A</div><div class="score" id="scoreA">0</div><div class="actions"><button class="secondary" data-score="A" data-d="1" aria-label="Aggiungi un gol alla squadra A">+1</button><button class="secondary" data-score="A" data-d="-1" aria-label="Annulla l'ultimo gol della squadra A">−1</button></div><div class="pen" id="penA" aria-live="polite"></div></div>
-<div class="clock"><div class="halfscore hidden" id="halfScore"></div><div class="periodrow"><div class="period" id="periodLabel">1° TEMPO</div><button class="secondary pinbtn" id="pinBtn" aria-pressed="true" title="Tabellone bloccato in alto: tocca per sbloccarlo" aria-label="Blocca o sblocca il tabellone">🔒</button></div><strong id="clock">00:00</strong><div class="small">CRONOMETRO DI GARA</div><div class="actions clock-btns"><button class="primary" id="playPause">▶ Avvia</button><button class="secondary" id="periodBtn">Passa al 2° tempo</button></div><div class="pen" id="toTimer"></div></div>
+<div class="clock"><div class="halfscore hidden" id="halfScore"></div><div class="halfscore hidden" id="totScore"></div><div class="periodrow"><div class="period" id="periodLabel">1° TEMPO</div><button class="secondary pinbtn" id="pinBtn" aria-pressed="true" title="Tabellone bloccato in alto: tocca per sbloccarlo" aria-label="Blocca o sblocca il tabellone">🔒</button></div><strong id="clock">00:00</strong><div class="small">CRONOMETRO DI GARA</div><div class="actions clock-btns"><button class="primary" id="playPause">▶ Avvia</button><button class="secondary" id="periodBtn">Passa al 2° tempo</button></div><div class="pen" id="toTimer"></div></div>
 <div class="team-score"><div class="name" id="liveNameB">Squadra B</div><div class="score" id="scoreB">0</div><div class="actions"><button class="secondary" data-score="B" data-d="1" aria-label="Aggiungi un gol alla squadra B">+1</button><button class="secondary" data-score="B" data-d="-1" aria-label="Annulla l'ultimo gol della squadra B">−1</button></div><div class="pen" id="penB" aria-live="polite"></div></div>
 </div>
 <div class="actions ctl"><button class="secondary undo-last" id="undoLast" disabled>↶ Annulla ultimo</button><button class="secondary" id="resetClock">Azzera cronometro</button><button class="secondary" id="toggleClockEdit">Modifica cronometro</button><button class="danger" id="finishMatch">Concludi e archivia</button></div>
@@ -353,11 +359,12 @@ div.pickrow.done{opacity:1}.pickrow .pright{display:flex;flex-direction:column;g
 
 <div id="rosterModal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="rosterTitle"><div class="modal" style="max-width:980px;margin:auto"><div class="modal-head"><h2 id="rosterTitle">Modifica distinte</h2><button class="secondary" id="rosterCancel">✕ Chiudi</button></div><p class="small">Correggi nomi e numeri: le modifiche valgono anche per gli eventi già registrati. Chi ha eventi (●) non può essere eliminato, solo corretto. Le righe vuote servono per aggiungere giocatori o ufficiali.</p><div class="grid2 glfil"><div><label for="rosterChamp">Campionato e girone</label><input id="rosterChamp" placeholder="Es. Serie B Maschile - Girone A"></div><div><label for="rosterSeason">Stagione sportiva</label><input id="rosterSeason" placeholder="Es. 2026/2027"></div></div><div class="roster-grid" id="rosterBody"></div><input type="file" id="rosterLogoFile" accept="image/*" class="hidden"><div class="actions"><button class="primary" id="rosterSave">Salva modifiche</button></div></div></div>
 <div id="shootModal" class="hidden" role="dialog" aria-modal="true"><div class="modal" style="max-width:560px;margin:auto"><div class="modal-head"><h2>Tiri da 7 metri</h2><button class="secondary" id="shootClose">Chiudi</button></div><div id="shootBody"></div></div></div>
+<div id="sumModal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="sumTitle"><div class="modal" style="max-width:560px;margin:auto"><div class="modal-head"><h2 id="sumTitle">Riepilogo gara</h2><button class="secondary" id="sumClose">Chiudi</button></div><div id="sumBody"></div></div></div>
 <div id="undoModal" class="hidden" role="dialog" aria-modal="true"><div class="modal" style="max-width:480px;margin:auto"><div class="modal-head"><h2>Annullare l'ultimo evento?</h2></div><p id="undoLastMsg"></p><div class="actions"><button class="danger" id="undoLastYes">Sì, annulla evento</button><button class="secondary" id="undoLastNo">No, mantieni</button></div></div></div>
 <div id="tetaModal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="tetaTitle"><div class="modal" style="max-width:480px;margin:auto;width:100%"><div class="modal-head"><h2 id="tetaTitle">Time-out Te/Ta</h2><button class="secondary" id="tetaCancel">✕ Chiudi</button></div><p id="tetaMsg"></p><div class="actions" id="tetaAsk"><button class="primary" id="tetaYes">Sì, infrazione</button><button class="secondary" id="tetaNo">No</button></div><div id="tetaPlayer" class="hidden"><label for="tetaSel">Atleta</label><select id="tetaSel"></select><div class="actions"><button class="primary" id="tetaOk">Assegna 2'</button></div></div></div></div>
 <div id="pickModal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="pickTitle"><div class="modal" style="max-width:720px;margin:auto;width:100%;max-height:92vh;display:flex;flex-direction:column"><div class="modal-head"><h2 id="pickTitle">Scegli da calendario</h2><button class="secondary" id="pickClose">✕ Chiudi</button></div><div class="grid2 glfil"><div><label for="pickChamp">Campionato</label><select id="pickChamp"></select></div><div><label for="pickTeam">Squadra</label><select id="pickTeam"></select></div></div><label for="pickPlace">Impianto</label><select id="pickPlace"></select><div class="actions left"><button type="button" class="secondary mini hidden" id="pickPdf">📄 PDF originale</button><span class="small hidden" id="pickNoPdf">Per avere il PDF originale reimporta questo calendario.</span></div><div id="pickList"></div><div class="actions left" id="pickTools"><button class="secondary mini" data-calimport>Importa calendario</button><button class="danger mini" id="pickDel">Elimina calendario</button></div></div></div>
 <div id="calModal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="calTitle"><div class="modal" style="max-width:720px;margin:auto;width:100%"><div class="modal-head"><h2 id="calTitle">Importa calendario</h2><button class="secondary" id="calCancel">✕ Chiudi</button></div><p class="small" id="calFileName"></p><div class="grid2"><div><label for="calChampSel">Campionato e girone</label><select id="calChampSel"></select><input id="calChampNew" class="hidden" placeholder="Es. Serie B Maschile - Girone A" aria-label="Nuovo campionato"></div><div><label for="calSeason">Stagione sportiva</label><input id="calSeason"></div></div><div id="calBody"></div><div class="actions"><button class="primary" id="calSave" disabled>Salva</button></div></div></div>
-<div id="offModal" class="hidden" role="dialog" aria-modal="true"><div class="modal" style="max-width:720px;margin:auto"><div class="modal-head"><h2>Importa referti ufficiali FIGH</h2></div><p class="small">Verranno importati come «solo statistiche»: risultato, reti, ammonizioni, esclusioni e squalifiche dei giocatori. Controlla gli avvisi prima di salvare.</p><div id="offTools" class="actions left hidden"><button class="secondary" id="offExcl">Escludi con anomalie</button><button class="secondary" id="offAll">Seleziona tutti i regolari</button></div><div id="offBody"></div><div class="actions"><button class="primary" id="offSave" disabled>Salva</button><button class="secondary" id="offCancel">Chiudi</button></div></div></div>
+<div id="offModal" class="hidden" role="dialog" aria-modal="true"><div class="modal" style="max-width:720px;margin:auto"><div class="modal-head"><h2>Importa referti ufficiali FIGH</h2></div><p class="small">Verranno importati come «solo statistiche»: risultato, reti, ammonizioni, esclusioni e squalifiche dei giocatori. Controlla gli avvisi prima di salvare.</p><div id="offTools" class="actions left hidden"><button class="secondary" id="offExcl">Escludi con anomalie</button><button class="secondary" id="offEvery">Seleziona tutti</button><button class="secondary" id="offAll">Seleziona tutti i regolari</button></div><div id="offBody"></div><div class="actions"><button class="primary" id="offSave" disabled>Salva</button><button class="secondary" id="offCancel">Chiudi</button></div></div></div>
 <div id="timeModal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="timeTitle"><div class="modal" style="max-width:480px;margin:auto"><div class="modal-head"><h2 id="timeTitle">Modifica tempo</h2></div><p id="timeMsg"></p><label for="timeVal">Tempo dell'evento (mm:ss)</label><input id="timeVal" type="text" inputmode="numeric" autocomplete="off" placeholder="mm:ss"><div id="timeStartRow" class="hidden"><label for="timeStart">Inizio dei 2' (mm:ss) – il rientro è 2' dopo</label><input id="timeStart" type="text" inputmode="numeric" autocomplete="off" placeholder="mm:ss"></div><div id="timeInfRow" class="hidden"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="timeInf" style="width:auto"> Comporta inferiorità numerica (2')</label><p class="small">Togli la spunta se il rosso è stato dato prima dell'incontro o durante l'intervallo.</p></div><p id="timeErr" class="small" style="color:var(--orange);min-height:1.2em"></p><div class="actions"><button class="primary" id="timeOk">Salva tempo</button><button class="secondary" id="timeCancel">Annulla</button></div></div></div>
 <div id="fixModal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="fixTitle"><div class="modal" style="max-width:520px;margin:auto"><div class="modal-head"><h2 id="fixTitle">Cambia giocatore</h2></div><p id="fixMsg"></p><select id="fixSel"></select><div class="actions" style="margin-top:12px"><button class="primary" id="fixOk">Cambia giocatore</button><button class="secondary" id="fixKeep">Chiudi</button></div></div></div>
 <div id="importModal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="impTitle">
@@ -559,6 +566,7 @@ function updateClock(){
    else if(clock.period>=2&&!(clock.period===2&&clock.phase==='break')){const g=t=>match.events.filter(e=>e.team===t&&e.type==='Gol'&&Number(e.period||1)===1).length;
      const txt=clock.period>=3?`TEMPI REGOLAMENTARI: ${regScore('A')} – ${regScore('B')}`:`1° TEMPO: ${g('A')} – ${g('B')}`;if(hs.textContent!==txt)hs.textContent=txt;if(match.shoot&&match.shoot.kicks&&match.shoot.kicks.length){const c=shootCalc(match.shoot);hs.textContent=txt+` · CON RIGORI: ${finalOf(match,'A')} – ${finalOf(match,'B')}`;}hs.classList.remove('hidden');}
    else hs.classList.add('hidden');}
+  renderScore();
   $('periodBtn').textContent=periodBtnLabel();
   document.querySelectorAll('[data-event="Timeout"]').forEach(b=>{const off=nper()===2&&clock.period>=3&&mode==='live';b.disabled=off;b.title=off?'Timeout non previsti nei tempi supplementari':'';});
   $('playPause').textContent=clock.running?'Ⅱ Pausa':'▶ Avvia';
@@ -622,10 +630,11 @@ $('applyClockEdit').onclick=()=>{
 };
 
 /* ============ persone ed eventi ============ */
+const titleName=n=>String(n||'').toLocaleLowerCase('it').replace(/(^|[\s'’\-])(\p{L})/gu,(x,a,b)=>a+b.toLocaleUpperCase('it'));
 function getPeople(t){
   const tm=match.teams[t],labels={};
   const mk=(kind,x,label)=>{labels[label]=(labels[label]||0)+1;const l=labels[label]>1?`${label} (${labels[label]})`:label;return {id:x.id,kind,obj:x,label:l,number:kind==='Giocatore'?String(x.number):'',search:String(x.name||'').toLocaleLowerCase('it')};};
-  return [...tm.players.map(p=>mk('Giocatore',p,`${p.number} - ${p.name}`)),...(tm.officials||[]).map(o=>mk('Ufficiale',o,`${o.role||'Uff.'} - ${o.name}`))];
+  return [...tm.players.map(p=>mk('Giocatore',p,(/\d/.test(p.number)?`${p.number} - `:'')+titleName(p.name))),...(tm.officials||[]).map(o=>mk('Ufficiale',o,`${o.role||'Uff.'} - ${titleName(o.name)}`))];
 }
 function resolvePerson(t,raw){
   raw=(raw||'').trim();if(!raw)return null;
@@ -702,12 +711,13 @@ function doEvent(t,ev,opts={}){
 function adjustScore(t,d){
   if(!match)return;
   if(d>0){doEvent(t,'Gol',{lenient:true});return;}
-  const idx=match.events.findIndex(e=>e.team===t&&e.type==='Gol');
+  const per=mode==='live'&&perScore();
+  const idx=match.events.findIndex(e=>e.team===t&&e.type==='Gol'&&(!per||Number(e.period||1)===clock.period));
   if(idx>=0){
     const e=match.events[idx];
     if(!confirm(`Annullare l'ultimo gol registrato per ${match.teams[t].name} (${e.player||'non assegnato'}, ${e.time})?`))return;
     match.events.splice(idx,1);
-  }else if((match.scoreAdj?.[t]||0)>0){match.scoreAdj[t]--;}
+  }else if(!per&&(match.scoreAdj?.[t]||0)>0){match.scoreAdj[t]--;}
   else return;
   refresh();saveLive();
 }
@@ -1029,7 +1039,10 @@ $('statsHead').addEventListener('click',e=>{const th=e.target.closest('th[data-s
   if(statView.key===k){if(statView.dir>0)statView.dir=-1;else{statView.key=null;statView.dir=1;}}else{statView.key=k;statView.dir=['goals','yellow','excl','red','blue'].includes(k)?-1:1;}
   renderStats();});
 $('statsFilter').onchange=e=>{statView.filter=e.target.value;renderStats();};
-function renderScore(){$('scoreA').textContent=scoreOf(match,'A');$('scoreB').textContent=scoreOf(match,'B');}
+/* 3 tempi con punti per tempo: il tabellone riparte da 0:0 a ogni tempo (eventi e totale invariati) */
+const perScore=(m=match)=>nper(m)===3&&(champRules(cnorm(m).c)||{pts:'tempo'}).pts==='tempo';
+function renderScore(){const per=mode==='live'&&perScore();['A','B'].forEach(t=>$('score'+t).textContent=per?periodGoals(match,t,clock.period):scoreOf(match,t));
+  const tot=$('totScore'),show=perScore()&&(clock.period>1||clock.phase==='break');tot.classList.toggle('hidden',!show);if(show)tot.textContent=`TOTALE: ${scoreOf(match,'A')} – ${scoreOf(match,'B')}`;}
 function refresh(){if(!match)return;updateUndoLast();renderScore();renderEvents();renderStats();renderTimeoutIndicators();renderPenalties();renderToTimer();}
 const INFO_FIELDS=[['liveDate','date'],['livePlace','place'],['liveNumber','number'],['liveRef1','ref1'],['liveRef2','ref2'],['liveScorer','scorer'],['liveTimer','timer']];
 function updateMatchUI(){
@@ -1192,10 +1205,10 @@ function renderArchive(){
   const vis=q?list.filter(m=>archHay(m).includes(q)):list;
   $('archCount').textContent=q?`${vis.length} di ${list.length} partite`:`${list.length} partite`;
   renderArchStats(everything);
-  const cardOf=m=>{migrate(m);if(m.statsOnly)return `<div class="event-card" style="margin:10px 0"><h3>${esc(m.teams.A.name)} <span style="color:var(--lime)">${finalOf(m,'A')} – ${finalOf(m,'B')}</span> ${esc(m.teams.B.name)} <span class="badge-off">da referto ufficiale</span></h3><p class="small">${new Date(m.date).toLocaleDateString('it-IT')}${m.championship?' • '+esc(m.championship):''}${m.info&&m.info.number?' • gara n. '+esc(m.info.number):''} • solo statistiche</p><div class="actions left">${refBtn(m)}<button class="danger" data-del="${m.id}">Elimina</button></div></div>`;return `<div class="event-card" style="margin:10px 0"><h3>${esc(m.teams.A.name)} <span style="color:var(--lime)">${finalOf(m,'A')} – ${finalOf(m,'B')}</span> ${esc(m.teams.B.name)}</h3><p class="small">${new Date(m.date).toLocaleString('it-IT')}${m.championship?' • '+esc(m.championship):''} • ${m.events.length} eventi</p><div class="actions left"><button class="secondary" data-open="${m.id}">Apri / modifica referto</button><button class="primary" data-reopen="${m.id}">Riapri e continua</button><button class="secondary" data-csv="${m.id}">CSV</button><button class="secondary" data-pdf="${m.id}">PDF</button><button class="secondary" data-share="${m.id}">Condividi</button><button class="danger" data-del="${m.id}">Elimina</button></div></div>`;};
+  const cardOf=m=>{migrate(m);if(m.statsOnly)return `<div class="event-card" style="margin:10px 0"><h3>${esc(m.teams.A.name)} <span style="color:var(--lime)">${finalOf(m,'A')} – ${finalOf(m,'B')}</span> ${esc(m.teams.B.name)} <span class="badge-off">da referto ufficiale</span></h3><p class="small">${new Date(m.date).toLocaleDateString('it-IT')}${m.championship?' • '+esc(m.championship):''}${m.info&&m.info.number?' • gara n. '+esc(m.info.number):''} • solo statistiche</p><div class="actions left">${refBtn(m)}${sumBtn(m)}<button class="danger" data-del="${m.id}">Elimina</button></div></div>`;return `<div class="event-card" style="margin:10px 0"><h3>${esc(m.teams.A.name)} <span style="color:var(--lime)">${finalOf(m,'A')} – ${finalOf(m,'B')}</span> ${esc(m.teams.B.name)}</h3><p class="small">${new Date(m.date).toLocaleString('it-IT')}${m.championship?' • '+esc(m.championship):''} • ${m.events.length} eventi</p><div class="actions left"><button class="secondary" data-open="${m.id}">Apri / modifica referto</button><button class="primary" data-reopen="${m.id}">Riapri e continua</button><button class="secondary" data-csv="${m.id}">CSV</button><button class="secondary" data-pdf="${m.id}">PDF</button><button class="secondary" data-share="${m.id}">Condividi</button>${sumBtn(m)}<button class="danger" data-del="${m.id}">Elimina</button></div></div>`;};
   const appL=vis.filter(m=>!m.statsOnly),offL=vis.filter(m=>m.statsOnly),isOpen=(k,d)=>q?true:(k in GOPEN?GOPEN[k]:d);
   const ck=m=>RSEL?`<input type="checkbox" class="rsel" data-rsel="${m.id}"${RSEL.has(m.id)?' checked':''} aria-label="Seleziona">`:'';
-  const rowOf=m=>`<div class="orow${RSEL?' sel':''}">${ck(m)}<span class="small">${esc(new Date(m.date).toLocaleDateString('it-IT'))}</span><span>${esc(m.teams.A.name)} <b>${finalOf(m,'A')}–${finalOf(m,'B')}</b> ${esc(m.teams.B.name)}${m.info&&m.info.number?' <span class="small">· gara '+esc(m.info.number)+'</span>':''}</span><span class="obtn">${refBtn(m)}<button class="danger mini" data-del="${m.id}" aria-label="Elimina">✕</button></span></div>`;
+  const rowOf=m=>`<div class="orow${RSEL?' sel':''}">${ck(m)}<span class="small">${esc(new Date(m.date).toLocaleDateString('it-IT'))}</span><span>${esc(m.teams.A.name)} <b>${finalOf(m,'A')}–${finalOf(m,'B')}</b> ${esc(m.teams.B.name)}${m.info&&m.info.number?' <span class="small">· gara '+esc(m.info.number)+'</span>':''}</span><span class="obtn">${sumBtn(m)}${refBtn(m)}<button class="danger mini" data-del="${m.id}" aria-label="Elimina">✕</button></span></div>`;
   if(RSEL){const ids=new Set(offL.map(m=>m.id));[...RSEL].forEach(i=>{if(!ids.has(i))RSEL.delete(i);});}
   offL.sort(cmpMatch(1));past.sort(cmpMatch(1));
   const grp={};offL.forEach(m=>{const nn=cnorm(m),k=((nn.c||'Senza campionato')+(nn.s?' • '+nn.s:''));(grp[k]=grp[k]||[]).push(m);});
@@ -1203,7 +1216,7 @@ function renderArchive(){
   if(appL.length)html+=`<details class="agroup" data-g="app"${isOpen('app',true)?' open':''}><summary><b>Partite registrate con l'app</b> <span class="small">(${appL.length})</span></summary>${appL.map(cardOf).join('')}</details>`;
   if(offL.length)html+=`<details class="agroup" data-g="off"${isOpen('off',false)?' open':''}><summary><b>Da referti ufficiali</b> <span class="small">(${offL.length} • solo statistiche)</span></summary><div class="actions left selbar">${RSEL?`<button class="secondary mini" data-selall="1">Seleziona tutti</button><button class="secondary mini" data-selnone="1">Deseleziona</button><button class="danger mini" data-seldel="1"${RSEL.size?'':' disabled'}>Elimina selezionati (${RSEL.size})</button><button class="secondary mini" data-selmode="0">Fine</button>`:'<button class="secondary mini" data-selmode="1">☑ Seleziona</button>'}</div>${Object.keys(grp).sort((x,y)=>x.localeCompare(y,'it')).map(k=>`<details class="agroup sub" data-g="off:${esc(k)}"${isOpen('off:'+k,false)?' open':''}><summary>${esc(k)} <span class="small">(${grp[k].length})</span>${calBtn(grp[k][0])}</summary>${RSEL?'<div class="actions left"><button class="secondary mini" data-selgrp="1">Seleziona tutto il gruppo</button></div>':''}${grp[k].map(rowOf).join('')}</details>`).join('')}</details>`;
   const pv=q?past.filter(m=>archHay(m).includes(q)):past,pg={};pv.forEach(m=>{(pg[m.closed]=pg[m.closed]||[]).push(m);});
-  const prow=m=>`<div class="orow"><span class="small">${esc(new Date(m.date).toLocaleDateString('it-IT'))}</span><span>${esc(m.teams.A.name)} <b>${finalOf(m,'A')}–${finalOf(m,'B')}</b> ${esc(m.teams.B.name)}${m.info&&m.info.number?' <span class="small">· gara '+esc(m.info.number)+'</span>':''}</span><span class="obtn">${refBtn(m)}</span></div>`;
+  const prow=m=>`<div class="orow"><span class="small">${esc(new Date(m.date).toLocaleDateString('it-IT'))}</span><span>${esc(m.teams.A.name)} <b>${finalOf(m,'A')}–${finalOf(m,'B')}</b> ${esc(m.teams.B.name)}${m.info&&m.info.number?' <span class="small">· gara '+esc(m.info.number)+'</span>':''}</span><span class="obtn">${sumBtn(m)}${refBtn(m)}</span></div>`;
   if(pv.length)html+=`<details class="agroup" data-g="past"${isOpen('past',false)?' open':''}><summary><b>Stagioni passate</b> <span class="small">(${pv.length} partite)</span></summary>${Object.keys(pg).sort((x,y)=>y.localeCompare(x,'it')).map(k=>`<details class="agroup sub" data-g="past:${esc(k)}"${isOpen('past:'+k,false)?' open':''}><summary>${esc(k)} <span class="small">(${pg[k].length})</span></summary><div class="actions left"><button class="secondary mini" data-restore="${esc(k)}">↩ Ripristina stagione</button><button class="secondary mini" data-seasoncsv="${esc(k)}">⬇ CSV stagione</button></div>${pg[k].map(prow).join('')}</details>`).join('')}</details>`;
   $('archiveList').innerHTML=html||`<p class="small">${q?'Nessuna partita corrisponde alla ricerca.':'Nessuna partita nella stagione in corso.'}</p>`;
 }
@@ -1222,6 +1235,7 @@ function deleteSelected(){
 document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.dataset&&d.dataset.g&&(d.dataset.g.indexOf('st:')===0||!(($('archSearch')||{}).value||'').trim()))GOPEN[d.dataset.g]=d.open;},true);
 $('archiveList').addEventListener('click',ev=>{
   const b=ev.target.closest('button');if(!b)return;
+  if(b.dataset.sum){const m=archives().find(x=>x.id===Number(b.dataset.sum));if(m)showSummary(migrate(m));return;}
   if(b.dataset.refpdf){openRefPdf(b.dataset.refpdf);return;}
   if(b.dataset.calview){ev.preventDefault();openPick(b.dataset.calview,true);return;}
   if(b.dataset.selmode){RSEL=b.dataset.selmode==='1'?new Set():null;renderArchive();return;}
@@ -1257,6 +1271,15 @@ function reopenArchive(id,skipConfirm){
   toast('Referto riaperto: il cronometro è in pausa, riprendilo quando serve.',false,5000);
 }
 function deleteArchive(id){if(confirm('Eliminare questa partita archiviata?')){store.set('handball_archive',archives().filter(m=>m.id!==id));pdfDel(id);renderArchive();}}
+function showSummary(m){
+  const pts=perScore(m)&&partPoints(m,'A')!=null,row=(l,f,c='')=>`<tr class="${c}"><th>${l}</th><td>${f('A')}</td><td>${f('B')}</td></tr>`;
+  const parts=m.parts||m.statsOnly?!!m.parts:true,early=!m.statsOnly&&Number(m.period||3)<3;
+  $('sumBody').innerHTML=(early?`<div class="notice warn">Partita chiusa al ${m.period}° tempo: i tempi non giocati risultano 0 – 0 e i punti sono indicativi.</div>`:'')+
+    `<table class="sumtable"><thead><tr><th></th><th>${esc(m.teams.A.name)}</th><th>${esc(m.teams.B.name)}</th></tr></thead><tbody>${parts?[1,2,3].map(p=>row(`${p}° tempo`,t=>periodGoals(m,t,p))).join(''):''}${row('Totale reti',t=>finalOf(m,t),'sumtot')}${pts?row('Punti',t=>partPoints(m,t).toLocaleString('it-IT'),'sumpts'):''}</tbody></table>`;
+  $('sumModal').classList.remove('hidden');
+}
+$('sumClose').onclick=()=>$('sumModal').classList.add('hidden');
+const sumBtn=m=>nper(m)===3?`<button class="secondary mini" data-sum="${m.id}">Riepilogo</button>`:'';
 $('finishMatch').onclick=()=>{
   if(!match)return;
   if(mode==='review'){
@@ -1268,7 +1291,7 @@ $('finishMatch').onclick=()=>{
   clearUndoPeriod();pauseClock();match.toTimer=null;match.finished=true;match.finalElapsed=elapsedSecs();match.period=clock.period;
   const list=archives();list.unshift(match);
   if(!store.set('handball_archive',list)){toast('Archiviazione non riuscita (memoria del browser piena?). Esporta un backup.',true,9000);return;}
-  store.del('handball_live');lastFinish={id:match.id,t:Date.now()};match=null;mode='idle';updateMatchUI();switchTab('archive');
+  const ended=match;store.del('handball_live');lastFinish={id:match.id,t:Date.now()};match=null;mode='idle';updateMatchUI();switchTab('archive');if(nper(ended)===3)showSummary(ended);
   renderBackupBanner();
   if($('autoBackup').checked)setTimeout(()=>{try{doBackupExport(true);toast('Partita archiviata e backup scaricato (controlla i Download / File).',false,6000);}catch{}},300);
 };
@@ -1485,7 +1508,7 @@ else updateMatchUI();
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist();}catch{}
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
 $('reopenBtn').onclick=()=>{if(mode!=='review')return;const id=reviewId;match=null;mode='idle';reviewId=null;if(loadLiveFromStorage()){}reopenArchive(id);};
-const APP_VERSION='v65';
+const APP_VERSION='v66';
 $('appVer').textContent=APP_VERSION;
 
 /* blocca / sblocca il tabellone in alto (scelta ricordata) */
@@ -3109,6 +3132,7 @@ $('offFile').onchange=async e=>{
 $('offBody').addEventListener('change',ev=>{const c=ev.target.closest('[data-offsel]');if(c){offList[Number(c.dataset.offsel)].sel=c.checked;renderOff();}});
 $('offExcl').onclick=()=>{offList.forEach(o=>{if(o.R.warn.length||o.dup||!o.ok)o.sel=false;});renderOff();};
 $('offAll').onclick=()=>{offList.forEach(o=>{if(o.ok&&!o.dup&&!o.R.warn.length)o.sel=true;});renderOff();};
+$('offEvery').onclick=()=>{const used=new Set();offList.forEach(o=>{o.sel=o.ok&&(!o.dup||canReplace(o))&&!used.has(o.dupM&&o.dupM.id);if(o.sel&&o.dupM)used.add(o.dupM.id);});renderOff();};
 $('offCancel').onclick=()=>{$('offModal').classList.add('hidden');offList=[];};
 $('offSave').onclick=async()=>{
   const sel=offList.filter(o=>o.sel&&o.ok&&!o.dup),rep=offList.filter(o=>o.sel&&o.ok&&canReplace(o)),att=offList.filter(o=>!o.sel&&!o.twin&&o.ok&&o.dup&&o.dupM&&!o.dupM.pdf&&o.file);
