@@ -1,6 +1,8 @@
 name: Dati FIGH
 on:
-  workflow_dispatch:        # per ora solo a mano
+  workflow_dispatch:
+  schedule:
+    - cron: '15 4 * * *'   # ogni giorno alle 05:15 (06:15 con l'ora legale)
 permissions:
   contents: write
 jobs:
@@ -8,20 +10,20 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Controllo dello script
-        run: python3 figh.py --selftest
-      - name: Lettura del sito FIGH
-        run: python3 figh.py
-      - name: Salva le pagine lette
+      - run: python3 figh.py --selftest
+      - run: python3 figh.py
+      - uses: actions/upload-artifact@v4
         if: always()
-        uses: actions/upload-artifact@v4
         with:
           name: pagine
-          path: pagine/
+          path: pagine
           if-no-files-found: ignore
+          retention-days: 3
       - name: Salva figh.json
         run: |
-          git config user.name "github-actions"
-          git config user.email "github-actions@users.noreply.github.com"
-          [ -f figh.json ] && git add figh.json
-          git diff --cached --quiet || (git commit -m "Aggiorna dati FIGH" && git push)
+          [ -f figh.json ] || exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add figh.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Agg
