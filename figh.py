@@ -34,10 +34,10 @@ def classifica(html):
     t.feed(html)
     out = []
     for r in t.righe:
-        if len(r) != 11 or not "".join(r[0]).isdigit():
+        if len(r) != 12 or not "".join(r[0]).isdigit():
             continue
         try:
-            val = [float("".join(c).replace(",", ".")) for c in r[2:]]
+            val = [float("".join(c).replace(",", ".")) for c in r[2:11]]  # la 12a cella e' ANDAMENTO (solo icone)
         except ValueError:
             continue
         riga = {"squadra": max(r[1], key=len, default="")}
@@ -92,7 +92,7 @@ def main():
 
 def selftest():
     riga = "<tr><td>1</td><td><img><span>MOLTENO A</span><span>14A</span></td>" + "".join(
-        "<td>%s</td>" % x for x in "29.0 6 6 0 0 276 66 210 0".split()) + "</tr>"
+        "<td>%s</td>" % x for x in "29.0 6 6 0 0 276 66 210 0".split()) + "<td><svg></svg></td></tr>"
     r = classifica("<table><tr><th>POS</th></tr>" + riga + "</table>")
     assert r == [{"squadra": "MOLTENO A", "pt": 29.0, "g": 6, "v": 6, "n": 0, "p": 0,
                   "gf": 276, "gs": 66, "dr": 210, "pen": 0}], r
