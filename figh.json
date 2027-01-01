@@ -1,0 +1,131 @@
+{
+ "aggiornato": "2027-01-01",
+ "campionati": [
+  {
+   "nome": "Under 14 Maschile Area 2 - Girone A",
+   "classifica": [
+    {
+     "squadra": "MOLTENO A",
+     "pt": 29.0,
+     "g": 6,
+     "v": 6,
+     "n": 0,
+     "p": 0,
+     "gf": 276,
+     "gs": 66,
+     "dr": 210,
+     "pen": 0
+    },
+    {
+     "squadra": "CASSANO MAGNAGO",
+     "pt": 25.0,
+     "g": 6,
+     "v": 5,
+     "n": 0,
+     "p": 1,
+     "gf": 205,
+     "gs": 93,
+     "dr": 112,
+     "pen": 0
+    },
+    {
+     "squadra": "A.S.D. PALLAMANO DERTHONA",
+     "pt": 20.0,
+     "g": 6,
+     "v": 4,
+     "n": 0,
+     "p": 2,
+     "gf": 179,
+     "gs": 102,
+     "dr": 77,
+     "pen": 0
+    },
+    {
+     "squadra": "EXES 1984",
+     "pt": 20.0,
+     "g": 6,
+     "v": 4,
+     "n": 0,
+     "p": 2,
+     "gf": 178,
+     "gs": 129,
+     "dr": 49,
+     "pen": 0
+    },
+    {
+     "squadra": "CRENNA ASD",
+     "pt": 11.0,
+     "g": 6,
+     "v": 2,
+     "n": 0,
+     "p": 4,
+     "gf": 121,
+     "gs": 140,
+     "dr": -19,
+     "pen": 0
+    },
+    {
+     "squadra": "VALPELLICE",
+     "pt": 10.0,
+     "g": 6,
+     "v": 2,
+     "n": 0,
+     "p": 4,
+     "gf": 104,
+     "gs": 181,
+     "dr": -77,
+     "pen": 0
+    },
+    {
+     "squadra": "ASD VIGEVANO 1",
+     "pt": 5.0,
+     "g": 6,
+     "v": 1,
+     "n": 0,
+     "p": 5,
+     "gf": 87,
+     "gs": 196,
+     "dr": -109,
+     "pen": 0
+    },
+    {
+     "squadra": "POLISPORTIVA CASSANO 2006",
+     "pt": 0.0,
+     "g": 6,
+     "v": 0,
+     "n": 0,
+     "p": 6,
+     "gf": 32,
+     "gs": 275,
+     "dr": -243,
+     "pen": 0
+    }
+   ],
+   "referti": [
+    "https://campionati.mps-service.it/camp3/stampa_referto_pubblico/27960",
+    "https://campionati.mps-service.it/camp3/stampa_referto_pubblico/27961",
+    "https://campionati.mps-service.it/camp3/stampa_referto_pubblico/27962",
+    "https://campionati.mps-service.it/camp3/stampa_referto_pubblico/27963",
+    "https://campionati.mps-service.it/camp3/stampa_referto_pubblico/27964",
+    "https://campionati.mps-service.it/camp3/stampa_referto_pubblico/27965",
+    "https://campionati.mps-service.it/camp3/stampa_referto_pubblico/27966",
+    "https://campionati.mps-service.it/camp3/stampa_referto_pubblico/27967",
+    "https://campionati.mps-service.it/camp3/stampa_referto_pubblico/27968",
+    "https://campionati.mps-service.it/camp3/stampa_referto_pubblico/27969",
+    "https://campionati.mps-service.it/camp3/stampa_referto_pubblico/27971",
+    "https://campionati.mps-service.it/camp3/stampa_referto_pubblico/27972",
+    "https://campionati.mps-service.it/camp3/stampa_referto_pubblico/27973",
+    "https://campionati.mps-service.it/camp3/stampa_referto_pubblico/27974",
+    "https://campionati.mps-service.it/camp3/stampa_referto_pubblico/27975",
+    "https://campionati.mps-service.it/camp3/stampa_referto_pubblico/27976",
+    "https://campionati.mps-service.it/camp3/stampa_referto_pubblico/27977",
+    "https://campionati.mps-service.it/camp3/stampa_referto_pubblico/27978",
+    "https://campionati.mps-service.it/camp3/stampa_referto_pubblico/27979",
+    "https://campionati.mps-service.it/camp3/stampa_referto_pubblico/27980",
+    "https://campionati.mps-service.it/camp3/stampa_referto_pubblico/27981",
+    "https://campionati.mps-service.it/camp3/stampa_referto_pubblico/27982",
+    "https://campionati.mps-service.it/camp3/stampa_referto_pubblico/27983"
+   ]
+  }
+ ]
+}
